@@ -1,1 +1,64 @@
-# ravelry_mcp
+# Ravelry MCP connector
+
+[![CI](https://github.com/isiseliscodes/ravelry_mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/isiseliscodes/ravelry_mcp/actions/workflows/ci.yml)
+
+Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, fiber stash), plus a handspun projects add-on. Personal use only. Not made by or endorsed by Ravelry.
+
+Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
+
+## Current status (PR 1)
+
+Project foundation only: Dockerized Python 3.13 app, settings from environment variables, Ruff and pytest. No Ravelry API calls and no MCP server yet.
+
+## Requirements
+
+- Docker and Docker Compose
+- Ravelry personal API credentials (Access Key + Personal Key)
+
+## Setup
+
+```bash
+cp .env.example .env
+# Edit .env and set RAVELRY_ACCESS_KEY, RAVELRY_PERSONAL_KEY, RAVELRY_USERNAME
+docker compose build
+```
+
+## Run
+
+Loads settings and prints the configured username (fails clearly if env vars are missing):
+
+```bash
+docker compose run --rm app
+```
+
+## Lint and test
+
+All linting and tests run inside Docker:
+
+```bash
+docker compose run --rm app ruff check .
+docker compose run --rm app ruff format --check .
+docker compose run --rm app pytest
+```
+
+## Layout
+
+```
+app/               Application package
+app/config/        Settings (pydantic-settings)
+tests/             Unit tests
+docs/              Context and PR plan
+```
+
+## Stack (approved)
+
+| Area | Choice |
+|---|---|
+| Python | 3.13 |
+| Dependencies | plain pip (`requirements.txt`, `requirements-dev.txt`) |
+| Settings | pydantic-settings |
+| Runtime | Docker |
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -1,0 +1,78 @@
+---
+description: Engineering rules for the Ravelry MCP connector + handspun add-on
+alwaysApply: true
+---
+
+# Engineering Rules: Ravelry Connector + Handspun Add-on
+
+## 1. Project & Stack
+
+- **Purpose:** Local MCP connector for the configured Ravelry account (projects, yarn stash, fiber stash) plus a **handspun projects add-on**, since the Ravelry API exposes no handspun endpoints. Personal use only. Public portfolio repo: never commit personal data (real usernames, account names, credentials, real Ravelry data); use placeholders and env vars. Background and API facts: `@docs/context.md`.
+- **Language:** Python 3.13.
+- **Tooling:** Ruff (lint + format), pytest (+ respx for HTTP mocks).
+- **Dependencies:** plain pip with pinned `requirements.txt` and `requirements-dev.txt`. Do not introduce other dependency managers.
+- **Libraries:** pydantic-settings (config), httpx (HTTP client), official `mcp` Python SDK over stdio (MCP server), SQLite + SQLAlchemy 2.0 + Alembic (local DB), FastAPI (local handspun API).
+- **Runtime:** Docker (`Dockerfile` + `docker compose`). The app, tests and Ruff must run inside the container.
+- **External API:** Ravelry REST API (`https://api.ravelry.com`), Basic Auth with personal key.
+- **Architecture rule:** handspun MCP tools call the local handspun API over HTTP, never the service layer directly.
+- **New dependencies:** ask before adding any library not listed here.
+
+## 2. Workflow for bugs
+
+1. Read the relevant code before proposing anything. Summarize your understanding in 2-3 lines.
+2. Reproduce the problem first (failing test, command, or request). Show me how.
+3. Identify the root cause, not just the symptom. Explain it in plain language a non-technical stakeholder would understand.
+4. Propose the smallest fix that solves the root cause. Mention trade-offs and alternatives you rejected.
+5. Implement it, then verify (run tests, re-run the reproduction). Show the evidence.
+6. Add or update a test that would have caught the bug.
+
+## 3. Ownership
+
+- Do not touch unrelated code. If you notice other problems (bugs, security, performance, tech debt), list them separately instead of fixing them silently.
+- Flag every assumption and anything you are unsure about. Do not hide uncertainty.
+- Ask me before making decisions that change behavior, schema, or dependencies.
+
+## 4. Core Principles
+
+- **Security:** No hardcoded secrets. Ravelry credentials (`RAVELRY_ACCESS_KEY`, `RAVELRY_PERSONAL_KEY`) come only from env/settings; `.env` is gitignored. Never log credentials or full auth headers. Validate all inputs coming from MCP tool calls before sending them to Ravelry or the local DB. Public portfolio repo: never commit personal data (real usernames, account names, credentials, real Ravelry data); use placeholders and env vars.
+- **Performance:** Keep API usage efficient: use pagination (`page`, `page_size`) instead of fetching everything repeatedly, avoid N+1 calls (e.g. one detail request per stash entry) unless there is no alternative, and cache rarely changing reference data (crafts, project statuses, fiber attributes, yarn weights).
+- **Readability:** Use clear, intentional names for variables and functions. Avoid notebook-style names (e.g. `data2`, `temp_list`). Prefer readable one-liners whenever possible.
+- **SOLID:** Follow SOLID principles (single responsibility, open/closed, Liskov substitution, interface segregation, dependency inversion). Prefer composition over inheritance; keep functions to a single responsibility. Business logic depends on abstractions (e.g. a Ravelry client interface, a repository interface), not on the HTTP library or the DB directly, so it can be tested with fakes.
+- **Integrity:** Do not change the external behaviour of the app unless explicitly asked. Never call Ravelry `DELETE` endpoints (permanent deletion) unless explicitly asked.
+- **Tooling:** Keep code Ruff-ready (passes `ruff check` and `ruff format`) and pytest-ready (write tests with pytest; keep logic testable). Unit tests are required for all new code.
+- **Tests and data:** Unit tests never hit the real Ravelry API: mock or fake the client. Use invented fixtures only; never commit real account exports or a DB with real data.
+- **Concurrency:** When running operations concurrently (e.g. `asyncio.gather()`, multiple tasks), do not share a single instance of a resource that is documented as not safe for concurrent use (e.g. an ORM session, a single DB connection). Use one instance per task, or a resource that explicitly supports concurrent access. Check the library docs before sharing a session/connection/client across concurrent work.
+- **Dates and times:** Any date/time logic must handle daylight saving time transitions and leap years (e.g. Feb 29, 366-day years, non-existent or repeated local times on DST changes). Use timezone-aware datetimes (`zoneinfo`), store and compare in UTC, convert to local time only for display, and never compute dates by adding fixed seconds/days-per-year assumptions. Cover DST and leap-year edge cases in tests.
+- **Null and missing values:** Ravelry responses contain nullable fields (e.g. `name`, `personal_yarn_weight`, `dye_lot`). When you need a fallback for "absent" or "empty" data, treat "key missing" and "key present with value None/null" the same. `dict.get(key, default)` only uses the default when the key is absent, not when the key exists and the value is None. Normalize null/missing to the intended value before passing data downstream (MCP tool output, DB, Ravelry requests) so fallbacks apply consistently.
+
+## 5. Code Standards
+
+- Follow the existing project conventions and style.
+- **Database (once chosen):** avoid N+1 queries (eager loading), use transactions where consistency matters, keep migrations clean and reversible, prefer database-level constraints and indexes when appropriate, and check query plans for slow queries.
+- Handle errors explicitly, including Ravelry API errors (400, 403, 404, 405, 503). Async/background tasks (e.g. syncs with Ravelry) must be idempotent and retry-safe.
+- No secrets in code. Keep the project runnable from scratch (README, `.env.example`, dependencies up to date).
+- **Docker:** `docker compose up` must be enough to run the project from scratch. Secrets are passed at runtime via `env_file`/environment, never baked into the image or copied with `COPY` (keep `.env` in `.dockerignore`). Pin the base image version, run as a non-root user, keep images small (multi-stage build if useful), and persist the local DB in a named volume.
+
+## 6. Ravelry-specific Rules
+
+- **Mirror Ravelry conventions in the handspun add-on:** routes shaped like Ravelry's (e.g. `/people/{username}/handspun/...json`), a `data` payload for create/update, and JSON shapes and field names consistent with Ravelry's project and stash types. The goal is a spec Ravelry could adopt.
+- **Link, don't duplicate:** handspun projects reference existing Ravelry resources by ID (fiber stash entry, resulting yarn stash entry with `handspun: true`) instead of copying their data.
+- **License compliance:** do not reverse engineer the API, do not scrape the Ravelry website, and do not present the app as made or endorsed by Ravelry.
+
+## 7. Maintenance & DRY
+
+- **Setup constants in one place:** All setup/configuration constants for a sub-app (e.g. API base URL, username, default page size, cache TTLs, feature flags) MUST live in a single place within that sub-app, e.g. a `constants.py` or `config.py` in the sub-app directory. Do not scatter them across multiple modules.
+- **Constants:** If a constant is used in more than one file, move it to a shared place: `app/config/settings.py`, or a constants module within the sub-app if it's sub-app specific.
+- **Duplicate Logic:** Before adding a new helper, search the codebase for an existing implementation.
+
+## 8. Git
+
+- Small, focused commits with clear messages (what and why).
+- One logical fix per commit.
+- **Never commit or push.** Isis commits after testing locally.
+- **Manual test before every commit:** when a PR's work is done, write `docs/testing/pr-XX.md` with step-by-step local test instructions (commands, expected output, and how to check that no secrets are staged), then stop and wait. Isis runs it and commits only if every step passes.
+
+## 9. Communication
+
+- Be concise. No filler.
+- Explain what you changed and why after each step.
