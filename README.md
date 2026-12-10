@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 1)
+## Current status (PR 2)
 
-Project foundation only: Dockerized Python 3.13 app, settings from environment variables, Ruff and pytest. No Ravelry API calls and no MCP server yet.
+PR 2 adds an authenticated Ravelry base client, typed API errors, bounded retries for reads on HTTP 503, pagination and a `whoami` command that checks the configured account. No MCP server yet.
 
 ## Requirements
 
@@ -31,6 +31,12 @@ Loads settings and prints the configured username (fails clearly if env vars are
 docker compose run --rm app
 ```
 
+Check the credentials against Ravelry and print the authenticated username:
+
+```bash
+docker compose run --rm app python -m app whoami
+```
+
 ## Lint and test
 
 All linting and tests run inside Docker:
@@ -44,10 +50,11 @@ docker compose run --rm app pytest
 ## Layout
 
 ```
-app/               Application package
+app/               Application package and CLI
 app/config/        Settings (pydantic-settings)
+app/ravelry/       Ravelry client, account service, interfaces and errors
 tests/             Unit tests
-docs/              Context and PR plan
+docs/              Context, PR plan and manual test guides
 ```
 
 ## Stack (approved)
