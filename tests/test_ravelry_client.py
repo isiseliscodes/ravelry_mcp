@@ -98,9 +98,7 @@ def test_get_uses_bounded_backoff_between_503_responses() -> None:
 
 def test_get_stops_after_maximum_read_attempts() -> None:
     with respx.mock(base_url=BASE) as router:
-        route = router.get("/current_user.json").mock(
-            return_value=httpx.Response(503)
-        )
+        route = router.get("/current_user.json").mock(return_value=httpx.Response(503))
         with make_client() as client, pytest.raises(RavelryUnavailable):
             client.get_current_user()
     assert route.call_count == 3
@@ -119,8 +117,9 @@ def test_connection_errors_are_wrapped_without_exposing_request_details() -> Non
         router.get("/current_user.json").mock(
             side_effect=httpx.ConnectError("connection failed")
         )
-        with make_client() as client, pytest.raises(
-            RavelryConnectionError, match="ConnectError"
+        with (
+            make_client() as client,
+            pytest.raises(RavelryConnectionError, match="ConnectError"),
         ):
             client.get_current_user()
 
@@ -129,8 +128,9 @@ def test_connection_errors_are_wrapped_without_exposing_request_details() -> Non
 def test_client_rejects_paths_that_could_send_credentials_to_another_host(
     path: str,
 ) -> None:
-    with make_client() as client, pytest.raises(
-        ValueError, match="relative to the API host"
+    with (
+        make_client() as client,
+        pytest.raises(ValueError, match="relative to the API host"),
     ):
         client.get(path)
 
@@ -154,11 +154,10 @@ def test_pagination_yields_items_and_sends_page_parameters() -> None:
 
 def test_pagination_rejects_missing_collection_field() -> None:
     with respx.mock(base_url=BASE) as router:
-        router.get("/items.json").mock(
-            return_value=httpx.Response(200, json={})
-        )
-        with make_client() as client, pytest.raises(
-            RavelryError, match="did not contain 'items'"
+        router.get("/items.json").mock(return_value=httpx.Response(200, json={}))
+        with (
+            make_client() as client,
+            pytest.raises(RavelryError, match="did not contain 'items'"),
         ):
             list(client.iter_pages("/items.json", collection_key="items"))
 

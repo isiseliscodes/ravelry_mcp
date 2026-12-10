@@ -149,9 +149,7 @@ class HttpRavelryClient:
                 break
             page += 1
 
-    def _send_get(
-        self, path: str, params: Mapping[str, Any] | None
-    ) -> httpx.Response:
+    def _send_get(self, path: str, params: Mapping[str, Any] | None) -> httpx.Response:
         self._validate_path(path)
         try:
             return self._http.get(path, params=params)
