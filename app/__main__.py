@@ -1,12 +1,46 @@
-"""Minimal entrypoint: load settings and confirm the process can start."""
+"""Application entrypoint and minimal manual API command."""
 
-from app.config import get_settings
+import argparse
+import sys
+from collections.abc import Sequence
+
+from app.config import Settings, get_settings
+from app.ravelry.account import RavelryAccountService
+from app.ravelry.client import HttpRavelryClient
+from app.ravelry.errors import RavelryError
 
 
-def main() -> None:
-    settings = get_settings()
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Ravelry connector")
+    parser.add_argument("command", nargs="?", choices=("whoami",))
+    args = parser.parse_args(argv)
+    try:
+        settings = get_settings()
+    except RuntimeError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
+    if args.command == "whoami":
+        return _run_whoami(settings)
     print(f"Settings loaded for user {settings.ravelry_username}")
+    return 0
+
+
+def _run_whoami(settings: Settings) -> int:
+    """Execute the whoami use case and translate expected errors for the CLI."""
+    try:
+        with HttpRavelryClient(
+            settings.ravelry_access_key, settings.ravelry_personal_key
+        ) as client:
+            username = RavelryAccountService(client).verify_configured_username(
+                settings.ravelry_username
+            )
+    except RavelryError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(username)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
