@@ -9,7 +9,9 @@ from app.ravelry.errors import (
     RavelryConnectionError,
     RavelryError,
     RavelryForbidden,
+    RavelryNotFound,
     RavelryRequestError,
+    RavelryResponseError,
     RavelryUnauthorized,
     RavelryUnavailable,
 )
@@ -20,6 +22,9 @@ class ToolErrorCode(StrEnum):
 
     ACCOUNT_MISMATCH = "account_mismatch"
     AUTHENTICATION_FAILED = "authentication_failed"
+    ACCESS_DENIED = "access_denied"
+    NOT_FOUND = "not_found"
+    INVALID_RESPONSE = "invalid_response"
     SERVICE_UNAVAILABLE = "service_unavailable"
     RAVELRY_ERROR = "ravelry_error"
 
@@ -29,9 +34,21 @@ def to_tool_error(error: RavelryError) -> ToolError:
     if isinstance(error, RavelryAccountMismatch):
         code = ToolErrorCode.ACCOUNT_MISMATCH
         message = str(error)
-    elif isinstance(error, (RavelryUnauthorized, RavelryForbidden)):
+    elif isinstance(error, RavelryUnauthorized):
         code = ToolErrorCode.AUTHENTICATION_FAILED
         message = "Ravelry rejected the configured API credentials. Check .env."
+    elif isinstance(error, RavelryForbidden):
+        code = ToolErrorCode.ACCESS_DENIED
+        message = (
+            "Ravelry denied access to that resource. If every tool fails this "
+            "way, check the API credentials in .env."
+        )
+    elif isinstance(error, RavelryNotFound):
+        code = ToolErrorCode.NOT_FOUND
+        message = "Ravelry could not find that resource in the configured account."
+    elif isinstance(error, RavelryResponseError):
+        code = ToolErrorCode.INVALID_RESPONSE
+        message = "Ravelry returned a response in an unexpected format."
     elif isinstance(error, (RavelryConnectionError, RavelryUnavailable)):
         code = ToolErrorCode.SERVICE_UNAVAILABLE
         message = "Ravelry is temporarily unavailable or could not be reached."
@@ -40,5 +57,5 @@ def to_tool_error(error: RavelryError) -> ToolError:
         if isinstance(error, RavelryRequestError) and error.status_code is not None:
             message = f"Ravelry returned HTTP {error.status_code}."
         else:
-            message = "Ravelry could not verify the configured account."
+            message = "Ravelry request failed."
     return ToolError(f"{code.value}: {message}")

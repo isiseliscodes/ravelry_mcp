@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 3)
+## Current status (PR 4)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds an MCP server over stdio with one tool, `whoami`.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools.
 
 ## Requirements
 
@@ -104,7 +104,26 @@ Restart Claude Desktop after saving. Open its developer or MCP settings to confi
 }
 ```
 
-Failures use the MCP tool error flag and a stable category such as `authentication_failed`, `account_mismatch`, or `service_unavailable`.
+Failures use the MCP tool error flag and a stable category such as `authentication_failed`, `access_denied`, `not_found`, `invalid_response`, `account_mismatch`, or `service_unavailable`.
+
+### Project tools
+
+`list_projects` returns one page at a time. It accepts optional `page` (default `1`) and `page_size` (default `20`, maximum `100`). `total` and `page_count` come from Ravelry's paginator and are `null` if it omits them; stop after `page_count` pages, or when `projects` is empty. The result includes the requested page, page size, those totals, and project objects:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "page": 1,
+    "page_size": 20,
+    "total": 88,
+    "page_count": 5,
+    "projects": [{ "id": 123, "name": "Sample project" }]
+  }
+}
+```
+
+Pass an ID from that result to `get_project` as `project_id` to retrieve its full project object. Both tools are read-only. `get_project` only returns projects owned by the configured account: Ravelry serves any public project by ID, so other accounts' projects are reported as `not_found`.
 
 ## Lint and test
 
@@ -121,7 +140,7 @@ docker compose run --rm app pytest
 ```
 app/               Application package and CLI
 app/config/        Settings (pydantic-settings)
-app/ravelry/       Ravelry client, account service, interfaces and errors
+app/ravelry/       Ravelry client, account and project services, interfaces and errors
 app/mcp/           MCP server, tool schemas, error mapping and tool handlers
 tests/             Unit tests
 docs/              Context, PR plan and manual test guides

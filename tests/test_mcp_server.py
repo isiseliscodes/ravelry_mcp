@@ -48,8 +48,12 @@ def test_whoami_is_registered_and_returns_shared_success_envelope() -> None:
 
     tools, result = anyio.run(list_tools_and_call_whoami, server)
 
-    assert [tool.name for tool in tools.tools] == ["whoami"]
-    assert tools.tools[0].annotations.read_only_hint is True
+    assert {tool.name for tool in tools.tools} == {
+        "whoami",
+        "list_projects",
+        "get_project",
+    }
+    assert all(tool.annotations.read_only_hint for tool in tools.tools)
     assert result.is_error is False
     assert result.structured_content == {
         "status": "success",
