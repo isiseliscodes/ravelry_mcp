@@ -12,8 +12,10 @@ from app.ravelry.errors import (
     RavelryNotFound,
     RavelryRequestError,
     RavelryResponseError,
+    RavelrySavedDifferently,
     RavelryUnauthorized,
     RavelryUnavailable,
+    RavelryValidationError,
 )
 
 
@@ -25,6 +27,8 @@ class ToolErrorCode(StrEnum):
     ACCESS_DENIED = "access_denied"
     NOT_FOUND = "not_found"
     INVALID_RESPONSE = "invalid_response"
+    VALIDATION_FAILED = "validation_failed"
+    WRITE_MISMATCH = "write_mismatch"
     SERVICE_UNAVAILABLE = "service_unavailable"
     RAVELRY_ERROR = "ravelry_error"
 
@@ -46,6 +50,12 @@ def to_tool_error(error: RavelryError) -> ToolError:
     elif isinstance(error, RavelryNotFound):
         code = ToolErrorCode.NOT_FOUND
         message = "Ravelry could not find that resource in the configured account."
+    elif isinstance(error, RavelryValidationError):
+        code = ToolErrorCode.VALIDATION_FAILED
+        message = str(error)
+    elif isinstance(error, RavelrySavedDifferently):
+        code = ToolErrorCode.WRITE_MISMATCH
+        message = str(error)
     elif isinstance(error, RavelryResponseError):
         code = ToolErrorCode.INVALID_RESPONSE
         message = "Ravelry returned a response in an unexpected format."

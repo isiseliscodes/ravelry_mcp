@@ -1,8 +1,9 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,9 @@ class Settings(BaseSettings):
     - RAVELRY_ACCESS_KEY
     - RAVELRY_PERSONAL_KEY
     - RAVELRY_USERNAME
+
+    Optional environment variable:
+    - RAVELRY_TIMEZONE: IANA timezone name used for "today" (default UTC)
     """
 
     model_config = SettingsConfigDict(
@@ -24,6 +28,18 @@ class Settings(BaseSettings):
     ravelry_access_key: str = Field(min_length=1)
     ravelry_personal_key: str = Field(min_length=1)
     ravelry_username: str = Field(min_length=1)
+    ravelry_timezone: str = "UTC"
+
+    @field_validator("ravelry_timezone")
+    @classmethod
+    def _validate_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(
+                f"RAVELRY_TIMEZONE {value!r} is not a valid IANA timezone name"
+            ) from exc
+        return value
 
 
 def load_settings(*, env_file: str | None = ".env") -> Settings:

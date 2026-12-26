@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 4)
+## Current status (PR 5)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`.
 
 ## Requirements
 
@@ -22,6 +22,8 @@ cp .env.example .env
 # Edit .env and set RAVELRY_ACCESS_KEY, RAVELRY_PERSONAL_KEY, RAVELRY_USERNAME
 docker compose build
 ```
+
+Optionally set `RAVELRY_TIMEZONE` to an IANA timezone name such as `America/Argentina/Buenos_Aires` (default `UTC`). It decides what "today" means when a project is finished without a completion date. Ravelry does not expose an account timezone, so it cannot be read from the API. An invalid name stops the server at startup.
 
 ## Run
 
@@ -125,6 +127,25 @@ Failures use the MCP tool error flag and a stable category such as `authenticati
 
 Pass an ID from that result to `get_project` as `project_id` to retrieve its full project object. Both tools are read-only. `get_project` only returns projects owned by the configured account: Ravelry serves any public project by ID, so other accounts' projects are reported as `not_found`.
 
+### Writing projects
+
+`create_project` and `update_project` change the configured account. They never delete anything.
+
+| Field | Notes |
+|---|---|
+| `name` | Required to create; optional to rename. |
+| `craft`, `status` | A name (`"Knitting"`, `"In progress"`) or a numeric ID, checked against Ravelry's own lists. Craft defaults to Knitting when creating. |
+| `progress` | Whole number from 0 to 100. Use `0` to restart a project. |
+| `started`, `completed` | A real calendar date, `YYYY-MM-DD` or `YYYY/MM/DD`. |
+| `notes` | Free text. |
+| `clear_fields` | `update_project` only: any of `started`, `completed`, `notes`. Status, craft, name and progress cannot be cleared. |
+
+Fields you leave out stay unchanged. Setting the status to Finished without a completed date fills in today's date in `RAVELRY_TIMEZONE`, unless the project already has one or you clear it in the same call. `update_project` first checks that the project belongs to the configured account.
+
+Ravelry itself validates almost nothing. An unknown craft or status ID blanks the field, progress above 100 is stored as 127, and `2026-02-30` is stored as 28 February, all while reporting success. So every value is checked before it is sent, and the saved result is compared with what was requested. A mismatch is reported as `write_mismatch`. Bad input is reported as `validation_failed` with the valid options.
+
+`create_project` is not idempotent: calling it twice creates two projects. Errors are never retried automatically for writes.
+
 ## Lint and test
 
 All linting and tests run inside Docker:
@@ -140,7 +161,7 @@ docker compose run --rm app pytest
 ```
 app/               Application package and CLI
 app/config/        Settings (pydantic-settings)
-app/ravelry/       Ravelry client, account and project services, interfaces and errors
+app/ravelry/       Ravelry client, account, project read and write services, input validation, interfaces and errors
 app/mcp/           MCP server, tool schemas, error mapping and tool handlers
 tests/             Unit tests
 docs/              Context, PR plan and manual test guides
