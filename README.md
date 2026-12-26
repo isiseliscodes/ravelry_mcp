@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 9)
+## Current status (PR 10)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them; the MCP tools come in the next PR.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them. PR 10 adds their MCP tools: `list_handspun`, `get_handspun`, `create_handspun`, `update_handspun_progress` and `finish_handspun`.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ Optionally set `RAVELRY_TIMEZONE` to an IANA timezone name such as `America/Arge
 Everything runs in Docker, from one image built from this folder:
 
 - **MCP server (`app`):** your MCP client starts it with `docker compose run` when it connects and removes the container when it disconnects. It talks to the client over standard input/output and to Ravelry over HTTPS.
-- **Handspun API (`handspun-api`):** a local HTTP server for handspun projects that keeps running until you stop it. Only this computer can reach it.
+- **Handspun API (`handspun-api`):** a local HTTP server for handspun projects that keeps running, also after Docker restarts, until you stop it. The handspun tools of the MCP server need it. Only this computer can reach it.
 - **Database:** a SQLite file in the Docker volume `handspun_data`. It survives container removal and rebuilds.
 
 The containers use the code in this folder directly. To update, run `git pull` and restart the MCP client and the API. If `requirements.txt` or the `Dockerfile` changed, run `docker compose build` first.
@@ -218,6 +218,22 @@ A project belongs to a Ravelry username and has these fields:
 | `plies` | Number of plies. |
 | `tools`, `skein_names` | Lists of text. |
 | `fiber_stash_id`, `stash_id` | IDs of the source fiber and the resulting yarn on Ravelry. |
+
+### Handspun tools
+
+The API must be running. If it is not, the tools answer `service_unavailable` with the command that starts it. The tools use the field names above, except for `status`, which takes a name or an ID, and `clear_fields`, which lists the fields to empty.
+
+| Tool | What it does |
+|---|---|
+| `list_handspun` | One page of projects, newest first (`page`, `page_size`). |
+| `get_handspun` | One project by `project_id`. |
+| `create_handspun` | Starts a project. `fiber_stash_id` is optional and must exist in the fiber stash on Ravelry. Calling it twice creates two projects. |
+| `update_handspun_progress` | Changes the given fields. It cannot set the status to Finished. |
+| `finish_handspun` | Finishes the project and adds its yarn to the Ravelry yarn stash with `handspun: true`. |
+
+`finish_handspun` takes `completed` and the details of the yarn: `yarn_name` (default: the project name), `colorway`, `location`, `notes`, `tags`, `skeins`, and the length and weight of one skein, as in `create_stash`. It stores the ID of the new entry in the project.
+
+It is safe to repeat. The entry gets a tag such as `handspun-3-20261215120000`, which identifies the project, so a retry after an error finds the entry instead of adding a second one. Keep that tag until the project shows a `stash_id`. An entry that already exists is not changed; use `update_stash` for that.
 
 ### Handspun API
 

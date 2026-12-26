@@ -63,3 +63,7 @@ class RavelryValidationError(RavelryError):
 
 class RavelrySavedDifferently(RavelryError):
     """Ravelry accepted a write but stored different values than requested."""
+
+    def __init__(self, message: str, *, saved_id: int | None = None) -> None:
+        super().__init__(message)
+        self.saved_id = saved_id

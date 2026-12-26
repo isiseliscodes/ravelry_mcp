@@ -64,3 +64,27 @@ class FiberDetailData(BaseModel):
     """Fiber stash entry returned by the get, create and update fiber tools."""
 
     fiber_stash: dict[str, Any]
+
+
+class HandspunPageData(BaseModel):
+    """One page of handspun projects returned by the list_handspun tool."""
+
+    page: int
+    page_size: int
+    total: int | None = None
+    page_count: int | None = None
+    handspun_projects: list[dict[str, Any]]
+
+
+class HandspunDetailData(BaseModel):
+    """Handspun project returned by the get, create and update tools."""
+
+    handspun_project: dict[str, Any]
+
+
+class FinishedHandspunData(BaseModel):
+    """Result of the finish_handspun tool."""
+
+    handspun_project: dict[str, Any]
+    stash: dict[str, Any]
+    stash_created: bool

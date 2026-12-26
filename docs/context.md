@@ -74,7 +74,7 @@ Checked against the real API on 2026-12-26:
 
 - Every item of `list.json` includes `handspun` as a boolean, so no per-entry request is needed. There is no server-side filter for it.
 - The name, colorway and quantities of an entry are written through the nested `pack` object (`personal_name`, `colorway`, `skeins`, `skein_length` + `length_units`, `skein_weight` + `weight_units`). Updates are partial and edit the existing pack.
-- `tag_list` is separated by spaces and replaces all tags. Empty strings clear text fields.
+- `tag_list` is separated by spaces and replaces all tags. `list.json` returns the tags in `tag_names`, unchanged. Setting tags does not change `updated_at`. Empty strings clear text fields.
 - `stash_status_id`: 1 In stash, 2 All used up, 3 Will trade or sell, 4 Traded/sold/gifted, 5 In progress (handspun only, not enforced by Ravelry). An unknown ID returns 400.
 - Each entry has two packs: the primary one (`primary_pack_id` null) and one for what remains.
 

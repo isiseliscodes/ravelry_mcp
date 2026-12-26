@@ -12,6 +12,15 @@ from app.mcp.tools.fiber_writes import (
     create_create_fiber_handler,
     create_update_fiber_handler,
 )
+from app.mcp.tools.handspun import (
+    HandspunClientFactory,
+    create_create_handspun_handler,
+    create_finish_handspun_handler,
+    create_get_handspun_handler,
+    create_handspun_client,
+    create_list_handspun_handler,
+    create_update_handspun_handler,
+)
 from app.mcp.tools.project_writes import (
     create_create_project_handler,
     create_update_project_handler,
@@ -37,6 +46,7 @@ def create_mcp_server(
     *,
     client_factory: ClientFactory | None = None,
     ravelry_client_factory: RavelryClientFactory | None = None,
+    handspun_client_factory: HandspunClientFactory = create_handspun_client,
     clock: Callable[[], datetime] = utc_now,
 ) -> MCPServer:
     """Create the MCP server and register its supported tools."""
@@ -85,6 +95,7 @@ def create_mcp_server(
     )(create_update_project_handler(settings, ravelry_factory, reference_cache, clock))
     _register_stash_tools(server, settings, ravelry_factory)
     _register_fiber_tools(server, settings, ravelry_factory)
+    _register_handspun_tools(server, settings, handspun_client_factory, ravelry_factory)
     return server
 
 
@@ -136,3 +147,37 @@ def _register_fiber_tools(
             read_only_hint=False, destructive_hint=False, idempotent_hint=True
         ),
     )(create_update_fiber_handler(settings, client_factory))
+
+
+def _register_handspun_tools(
+    server: MCPServer,
+    settings: Settings,
+    handspun_factory: HandspunClientFactory,
+    ravelry_factory: RavelryClientFactory,
+) -> None:
+    server.tool(
+        title="List handspun projects",
+        annotations=ToolAnnotations(read_only_hint=True),
+    )(create_list_handspun_handler(settings, handspun_factory))
+    server.tool(
+        title="Get handspun project",
+        annotations=ToolAnnotations(read_only_hint=True),
+    )(create_get_handspun_handler(settings, handspun_factory))
+    server.tool(
+        title="Create handspun project",
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=False
+        ),
+    )(create_create_handspun_handler(settings, handspun_factory, ravelry_factory))
+    server.tool(
+        title="Update handspun project",
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=True
+        ),
+    )(create_update_handspun_handler(settings, handspun_factory, ravelry_factory))
+    server.tool(
+        title="Finish handspun project",
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=True
+        ),
+    )(create_finish_handspun_handler(settings, handspun_factory, ravelry_factory))

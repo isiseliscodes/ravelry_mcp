@@ -8,11 +8,16 @@ from app.ravelry.errors import RavelryResponseError, RavelrySavedDifferently
 from app.ravelry.protocols import RavelryClient
 
 
+def encode_data(payload: Mapping[str, Any]) -> dict[str, str]:
+    """Wrap a payload in the "data" form field that Ravelry expects."""
+    return {"data": json.dumps(payload)}
+
+
 def submit_data(
     client: RavelryClient, path: str, payload: Mapping[str, Any], *, key: str
 ) -> dict[str, Any]:
     """Send a payload in Ravelry's "data" field and return the saved object."""
-    response = client.post(path, data={"data": json.dumps(payload)})
+    response = client.post(path, data=encode_data(payload))
     saved = response.get(key) if isinstance(response, dict) else None
     if not isinstance(saved, dict):
         raise RavelryResponseError(f"Ravelry write response had no {key} object")
@@ -27,5 +32,6 @@ def reject_mismatches(
         raise RavelrySavedDifferently(
             f"Ravelry saved {label} {saved.get('id')} with different values "
             f"than requested for {', '.join(mismatched)}. Check it on "
-            f"ravelry.com before trying again."
+            f"ravelry.com before trying again.",
+            saved_id=saved.get("id"),
         )

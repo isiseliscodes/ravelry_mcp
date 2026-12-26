@@ -1,6 +1,7 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -29,8 +30,10 @@ class Settings(BaseSettings):
     - RAVELRY_PERSONAL_KEY
     - RAVELRY_USERNAME
 
-    Optional environment variable:
+    Optional environment variables:
     - RAVELRY_TIMEZONE: IANA timezone name used for "today" (default UTC)
+    - HANDSPUN_API_URL: base URL of the handspun API (default: compose service)
+    - HANDSPUN_LOCK_FILE: lock shared by all MCP servers (default: Docker volume)
     """
 
     model_config = SettingsConfigDict(
@@ -43,6 +46,8 @@ class Settings(BaseSettings):
     ravelry_personal_key: str = Field(min_length=1)
     ravelry_username: str = Field(min_length=1)
     ravelry_timezone: TimezoneName = "UTC"
+    handspun_api_url: str = "http://handspun-api:8000"
+    handspun_lock_file: Path = Path("/data/finish.lock")
 
 
 def load_settings(*, env_file: str | None = ".env") -> Settings:

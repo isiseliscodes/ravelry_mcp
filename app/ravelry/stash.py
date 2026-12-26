@@ -1,11 +1,13 @@
 """Yarn stash read operations."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from math import ceil
 from typing import Any
 from urllib.parse import quote
 
 from app.ravelry.constants import DEFAULT_STASH_PAGE_SIZE, MAX_STASH_PAGE_SIZE
+from app.ravelry.errors import RavelryResponseError
 from app.ravelry.protocols import RavelryClient
 from app.ravelry.responses import (
     paginator_count,
@@ -95,14 +97,24 @@ class RavelryStashService:
             username=self._configured_username,
         )
 
+    def find_by_tag(self, tag: str) -> dict[str, Any] | None:
+        """Return the summary of the first entry with that tag, or None."""
+        for entry in self._iter_entries():
+            if "tag_names" not in entry:  # "not found" would be a guess
+                raise RavelryResponseError("Ravelry listed a stash entry without tags")
+            if tag in (entry["tag_names"] or ()):
+                return entry
+        return None
+
+    def _iter_entries(self) -> Iterator[dict[str, Any]]:
+        return self._client.iter_pages(
+            self._list_path, collection_key="stash", page_size=MAX_STASH_PAGE_SIZE
+        )
+
     def _list_filtered(self, page: int, page_size: int, handspun: bool) -> StashPage:
         matches = [
             entry
-            for entry in self._client.iter_pages(
-                self._list_path,
-                collection_key="stash",
-                page_size=MAX_STASH_PAGE_SIZE,
-            )
+            for entry in self._iter_entries()
             if bool(entry.get("handspun")) is handspun
         ]
         return StashPage.from_matches(matches, page, page_size)

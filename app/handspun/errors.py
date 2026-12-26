@@ -11,3 +11,7 @@ class HandspunValidationError(HandspunError):
 
 class HandspunNotFound(HandspunError):
     """The user has no handspun project with that ID."""
+
+
+class HandspunUnavailable(HandspunError):
+    """The handspun API could not be reached or failed."""
