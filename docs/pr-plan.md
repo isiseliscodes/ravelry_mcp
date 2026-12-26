@@ -208,6 +208,18 @@ PRs 4, 6 and 7 are independent of each other. The add-on branch (8 and 9) can be
 
 **Done when:** a test template with invented data imports correctly, and then the real data is loaded into the local database. Real data is never committed.
 
+## PR 12: Projects page and synchronized mark
+
+**Goal:** see all handspun projects in a browser, and know which ones match Ravelry.
+
+**Includes:**
+- A read-only page at `/`, served by the handspun API.
+- A `synchronized` field: false on new projects, set to true once Ravelry was checked, and back to false when the project's data changes.
+
+**Excludes:** copying data to or from ravelry.com, and editing from the page.
+
+**Done when:** the page shows every project with its mark, and existing projects survive the migration.
+
 ---
 
 ## Out of the MVP

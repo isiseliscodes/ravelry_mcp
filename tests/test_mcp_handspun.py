@@ -390,6 +390,19 @@ def test_yarn_that_already_exists_can_be_linked(tools) -> None:
     assert list(tools.ravelry.stash) == [42]
 
 
+def test_the_synchronized_mark(tools) -> None:
+    tools.run("create_handspun", name="Spin")
+    tools.run("finish_handspun", project_id=1)
+
+    def is_synchronized(tool: str, **arguments) -> bool:
+        result = tools.run(tool, project_id=1, **arguments)
+        return result["handspun_project"]["synchronized"]
+
+    assert is_synchronized("update_handspun_progress", synchronized=True) is True
+    assert is_synchronized("finish_handspun") is True  # repeating changes nothing
+    assert is_synchronized("update_handspun_progress", wpi=14) is False
+
+
 def test_status_changes_and_clearing(tools) -> None:
     tools.run("create_handspun", name="Spin", notes="x", tools=["Wheel"])
 

@@ -109,6 +109,8 @@ def test_none_clears_optional_fields(service) -> None:
         ({"stash_id": 2**63}, "stash_id"),
         ({"grist": 10**400}, "grist"),
         ({"grist": "1200"}, "grist"),
+        ({"synchronized": None}, "synchronized"),
+        ({"synchronized": 1}, "synchronized"),
         ({"id": 5}, "Unknown field"),
         ({"username": "someone-else"}, "Unknown field"),
     ],
@@ -122,6 +124,37 @@ def test_invalid_values_are_rejected_on_create_and_update(
         service.create_project(USER, {"name": "Other", **changes})
     with pytest.raises(HandspunValidationError, match=message):
         service.update_project(USER, project.id, changes)
+
+    assert service.list_projects(USER).projects == [project]
+
+
+def test_any_change_to_the_data_removes_the_synchronized_mark(service) -> None:
+    project = service.create_project(USER, {"name": "Spin", "notes": "Same"})
+    marked = service.update_project(USER, project.id, {"synchronized": True})
+    repeated = service.update_project(USER, project.id, {"notes": "Same"})
+    changed = service.update_project(USER, project.id, {"notes": "New"})
+
+    assert project.synchronized is False
+    assert marked.synchronized is repeated.synchronized is True
+    assert changed.synchronized is False
+
+
+def test_the_synchronized_mark_can_be_removed_by_hand(service) -> None:
+    project = service.create_project(USER, {"name": "Spin"})
+    service.update_project(USER, project.id, {"synchronized": True})
+
+    updated = service.update_project(USER, project.id, {"synchronized": False})
+
+    assert updated.synchronized is False
+
+
+def test_a_project_cannot_be_synchronized_when_created_or_changed(service) -> None:
+    project = service.create_project(USER, {"name": "Spin"})
+
+    with pytest.raises(HandspunValidationError, match="new project"):
+        service.create_project(USER, {"name": "Other", "synchronized": True})
+    with pytest.raises(HandspunValidationError, match="on its own"):
+        service.update_project(USER, project.id, {"progress": 5, "synchronized": True})
 
     assert service.list_projects(USER).projects == [project]
 

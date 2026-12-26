@@ -231,13 +231,16 @@ def create_update_handspun_handler(
         tools: list[str] | None = None,
         skein_names: list[str] | None = None,
         clear_fields: list[ClearableHandspunField] | None = None,
+        synchronized: bool | None = None,
     ) -> ToolSuccess[HandspunDetailData]:
         """Update a handspun project; omitted fields stay as they are.
 
         status is In progress (1), Hibernating (3) or Frogged (4). To finish a
         project use finish_handspun. tools and skein_names replace the whole
         list. stash_id links yarn that is already in the yarn stash. To empty a
-        field, list it in clear_fields.
+        field, list it in clear_fields. Set synchronized to true, on its own,
+        only after checking on ravelry.com that the project there has the same
+        data; any later change to the data sets it back to false.
         """
         with _tool_errors():
             fields = _given(
@@ -255,6 +258,7 @@ def create_update_handspun_handler(
                 plies=plies,
                 tools=tools,
                 skein_names=skein_names,
+                synchronized=synchronized,
             )
             conflicts = sorted(set(clear_fields or ()) & set(fields))
             if conflicts:

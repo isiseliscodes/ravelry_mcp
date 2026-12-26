@@ -2,7 +2,7 @@
 
 from datetime import UTC, date, datetime
 
-from sqlalchemy import JSON, CheckConstraint, Dialect, Index, String, Text
+from sqlalchemy import JSON, CheckConstraint, Dialect, Index, String, Text, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import DateTime, TypeDecorator
 
@@ -75,5 +75,6 @@ class HandspunProjectRow(Base):
     fiber_stash_id: Mapped[int | None]
     stash_id: Mapped[int | None]
     permalink: Mapped[str | None] = mapped_column(String(255))
+    synchronized: Mapped[bool] = mapped_column(server_default=false())
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime)

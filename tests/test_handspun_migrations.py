@@ -2,7 +2,7 @@
 
 import pytest
 from alembic import command
-from sqlalchemy import event, inspect
+from sqlalchemy import event, inspect, text
 
 from app.handspun.config import HandspunSettings
 from app.handspun.database import create_database_engine
@@ -20,6 +20,29 @@ def test_downgrade_removes_everything_and_upgrade_restores_it(
 
         command.upgrade(alembic_config, "head")
         assert "handspun_projects" in inspect(connection).get_table_names()
+
+
+def test_existing_projects_are_kept_and_start_as_not_synchronized(
+    handspun_engine, alembic_config
+) -> None:
+    with handspun_engine.connect() as connection:
+        alembic_config.attributes["connection"] = connection
+        command.downgrade(alembic_config, "0002")
+        connection.execute(
+            text(
+                "INSERT INTO handspun_projects (username, name, project_status_id, "
+                "progress, tools, skein_names, created_at, updated_at) VALUES "
+                "('sample', 'Kept', 1, 40, '[]', '[]', '2026-12-01', '2026-12-01')"
+            )
+        )
+        connection.commit()
+
+        command.upgrade(alembic_config, "head")
+
+        row = connection.execute(
+            text("SELECT id, name, progress, synchronized FROM handspun_projects")
+        ).one()
+    assert tuple(row) == (1, "Kept", 40, 0)
 
 
 def test_models_and_migrations_describe_the_same_schema(

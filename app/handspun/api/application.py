@@ -9,10 +9,11 @@ from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app.handspun.api.page import render_projects_page
 from app.handspun.api.payload import PAYLOAD_DOCUMENTATION, read_payload
 from app.handspun.api.schemas import (
     ErrorResponse,
@@ -84,6 +85,10 @@ def create_app(
         return account
 
     Owner = Annotated[str, Depends(require_owner)]
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def show_projects_page() -> str:
+        return render_projects_page(service.list_all_projects(account))
 
     prefix = "/people/{username}/handspun"
 
