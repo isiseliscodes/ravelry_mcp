@@ -50,6 +50,12 @@ class HandspunProjectRow(Base):
         CheckConstraint("fiber_stash_id > 0", name="ck_handspun_fiber_stash_id"),
         CheckConstraint("stash_id > 0", name="ck_handspun_stash_id"),
         Index("ix_handspun_projects_username_id", "username", "id"),
+        Index(
+            "ix_handspun_projects_username_permalink",
+            "username",
+            "permalink",
+            unique=True,
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -68,5 +74,6 @@ class HandspunProjectRow(Base):
     skein_names: Mapped[list[str]] = mapped_column(JSON)
     fiber_stash_id: Mapped[int | None]
     stash_id: Mapped[int | None]
+    permalink: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime)

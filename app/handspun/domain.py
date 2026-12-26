@@ -24,6 +24,7 @@ class HandspunProject:
     skein_names: list[str]
     fiber_stash_id: int | None  # source fiber, on Ravelry
     stash_id: int | None  # resulting yarn stash entry, on Ravelry
+    permalink: str | None  # last part of its address on ravelry.com, if imported
     created_at: datetime
     updated_at: datetime
 

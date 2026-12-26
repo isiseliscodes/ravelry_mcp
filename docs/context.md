@@ -172,7 +172,7 @@ curl -s -u "$RAVELRY_ACCESS_KEY:$RAVELRY_PERSONAL_KEY" "https://api.ravelry.com/
 
 - [x] Check whether the stash summary list includes the `handspun` field: it does (see Yarn stash).
 - [ ] Write `docs/design.md`: add-on data model, proposed endpoints following Ravelry conventions, MCP tools.
-- [ ] Import the 21 existing handspun projects (the API does not expose them; method to be defined in PR 11).
+- [ ] Import the 21 existing handspun projects (the API does not expose them; PR 11 adds the CSV import; the data still has to be copied by hand from the website).
 - [ ] Read Ravelry's Terms of Service.
 - [ ] Measure plan usage with the first PR (Settings → Usage, before and after) to estimate the total.
 - [ ] Draft the email to api@ravelry.com once the MVP works, clarifying the non-compete clause.

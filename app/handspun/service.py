@@ -72,6 +72,28 @@ class HandspunService:
         self, username: str, changes: Mapping[str, Any]
     ) -> HandspunProject:
         """Create a project; only the name is required."""
+        return self._repository.add(self._new_project(username, changes))
+
+    def check_new_project(self, changes: Mapping[str, Any]) -> None:
+        """Raise if a project with these values could not be created."""
+        self._new_project("", changes)
+
+    def import_projects(
+        self, username: str, projects: Mapping[str, Mapping[str, Any]]
+    ) -> None:
+        """Create all the projects, given by permalink, or none of them."""
+        self._repository.add_all(
+            [
+                {**self._new_project(username, changes), "permalink": permalink}
+                for permalink, changes in projects.items()
+            ]
+        )
+
+    def list_permalinks(self, username: str) -> set[str]:
+        """Return the permalinks of the projects imported for the user."""
+        return self._repository.list_permalinks(username)
+
+    def _new_project(self, username: str, changes: Mapping[str, Any]) -> dict[str, Any]:
         if changes.get("name") is None:
             raise HandspunValidationError("name is required.")
         now = self._clock()
@@ -79,9 +101,7 @@ class HandspunService:
         if "completed" not in changes:
             values.update(self._completion_date(values))
         _validate_date_order(values["started"], values["completed"])
-        return self._repository.add(
-            {**values, "username": username, "created_at": now, "updated_at": now}
-        )
+        return {**values, "username": username, "created_at": now, "updated_at": now}
 
     def get_project(self, username: str, project_id: int) -> HandspunProject:
         """Return one project of the user."""

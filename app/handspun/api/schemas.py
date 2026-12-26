@@ -119,6 +119,7 @@ class HandspunProjectOut(BaseModel):
     skein_names: list[str]
     fiber_stash_id: int | None
     stash_id: int | None
+    permalink: str | None
     created_at: RavelryTimestamp
     updated_at: RavelryTimestamp
     user: User

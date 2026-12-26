@@ -1,6 +1,6 @@
 """Persistence of handspun projects behind a small interface."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import fields
 from typing import Any, Protocol
 
@@ -20,6 +20,10 @@ class HandspunRepository(Protocol):
     """What the service needs from storage."""
 
     def add(self, values: Mapping[str, Any]) -> HandspunProject: ...
+
+    def add_all(self, projects: Sequence[Mapping[str, Any]]) -> None: ...
+
+    def list_permalinks(self, username: str) -> set[str]: ...
 
     def get(self, username: str, project_id: int) -> HandspunProject: ...
 
@@ -43,6 +47,23 @@ class SqlAlchemyHandspunRepository:
             session.add(row)
             session.flush()
             return _to_domain(row)
+
+    def add_all(self, projects: Sequence[Mapping[str, Any]]) -> None:
+        """Insert every project, in order, or none of them."""
+        with self._sessions.begin() as session:
+            session.add_all([HandspunProjectRow(**values) for values in projects])
+
+    def list_permalinks(self, username: str) -> set[str]:
+        """Return the permalinks of the user's imported projects."""
+        with self._sessions() as session:
+            return set(
+                session.scalars(
+                    select(HandspunProjectRow.permalink).where(
+                        HandspunProjectRow.username == username,
+                        HandspunProjectRow.permalink.is_not(None),
+                    )
+                )
+            )
 
     def get(self, username: str, project_id: int) -> HandspunProject:
         """Return one project of the user, or raise HandspunNotFound."""
