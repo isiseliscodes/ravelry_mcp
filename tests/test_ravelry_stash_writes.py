@@ -180,7 +180,16 @@ def test_create_rejects_invalid_input_without_writing(changes, message) -> None:
 
 @pytest.mark.parametrize(
     ("status", "status_id"),
-    [("In stash", 1), ("active", 1), ("used up", 2), ("All used up", 2), ("4", 4)],
+    [
+        ("In stash", 1),
+        ("active", 1),
+        ("All used up", 2),
+        ("used up", 2),
+        ("Will trade or sell", 3),
+        ("Traded/sold/gifted", 4),
+        ("gone/sold", 4),
+        ("4", 4),
+    ],
 )
 def test_status_accepts_names_documented_meanings_and_ids(status, status_id) -> None:
     client = FakeRavelryClient()

@@ -18,12 +18,12 @@ CLEARABLE_PROJECT_FIELDS = ("started", "completed", "notes")
 DEFAULT_STASH_PAGE_SIZE = 20
 MAX_STASH_PAGE_SIZE = 100
 # Ravelry documents these IDs but has no endpoint that lists them. "name" is what
-# the API returns (3 and 4: what the docs say), "permalink" the documented meaning.
+# the API returns, "permalink" the meaning given in the API docs.
 STASH_STATUSES = (
     {"id": 1, "name": "In stash", "permalink": "active"},
     {"id": 2, "name": "All used up", "permalink": "used up"},
-    {"id": 3, "name": "Will trade/sell", "permalink": "will trade or sell"},
-    {"id": 4, "name": "Gone/sold", "permalink": "gone"},
+    {"id": 3, "name": "Will trade or sell", "permalink": "will trade/sell"},
+    {"id": 4, "name": "Traded/sold/gifted", "permalink": "gone/sold"},
     {"id": 5, "name": "In progress", "permalink": "in-progress"},
 )
 HANDSPUN_ONLY_STASH_STATUS_ID = 5

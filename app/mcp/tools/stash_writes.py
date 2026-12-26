@@ -55,9 +55,9 @@ def create_create_stash_handler(
 
         Give a name (for handspun or unlisted yarn) or the yarn_id of a yarn in
         Ravelry's database, not both. status accepts a name or ID: In stash (1),
-        All used up (2), Will trade/sell (3), Gone/sold (4) or, only for
-        handspun, In progress (5). Tags cannot contain spaces. Calling this
-        twice creates two entries.
+        All used up (2), Will trade or sell (3), Traded/sold/gifted (4) or,
+        only for handspun, In progress (5). Tags cannot contain spaces. Calling
+        this twice creates two entries.
         """
         changes = StashChanges(
             name=name,

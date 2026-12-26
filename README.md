@@ -156,7 +156,7 @@ Ravelry itself validates almost nothing. An unknown craft or status ID blanks th
 |---|---|
 | `name` or `yarn_id` | One of them is required to create, never both. `yarn_id` links a yarn from Ravelry's database, which then provides the name. |
 | `handspun` | `true` for handspun yarn. Defaults to `false` when creating. |
-| `status` | `In stash` (1), `All used up` (2), `Will trade/sell` (3), `Gone/sold` (4) or, for handspun only, `In progress` (5). Name or ID. |
+| `status` | `In stash` (1), `All used up` (2), `Will trade or sell` (3), `Traded/sold/gifted` (4) or, for handspun only, `In progress` (5). Name or ID. |
 | `colorway`, `dye_lot`, `location`, `notes` | Free text. |
 | `tags` | A list. Tags cannot contain spaces or commas. An update replaces the whole list. |
 | `skeins` | Number of skeins. |
