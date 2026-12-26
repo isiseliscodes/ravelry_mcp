@@ -6,4 +6,8 @@ services:
         required: false
     volumes:
       - .:/app
+      - handspun_data:/data
     working_dir: /app
+
+volumes:
+  handspun_data:

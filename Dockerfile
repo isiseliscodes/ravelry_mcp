@@ -9,7 +9,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     RUFF_CACHE_DIR=/tmp/ruff_cache
 
 RUN groupadd --gid 1000 appuser \
-    && useradd --uid 1000 --gid appuser --create-home appuser
+    && useradd --uid 1000 --gid appuser --create-home appuser \
+    && install --directory --owner appuser --group appuser /data
 
 COPY requirements.txt requirements-dev.txt ./
 RUN pip install --no-cache-dir -r requirements-dev.txt

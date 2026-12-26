@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 7)
+## Current status (PR 8)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects; the API and MCP tools for them come in the next PRs.
 
 ## Requirements
 
@@ -181,6 +181,32 @@ Fields you leave out stay unchanged. Renaming an entry also changes its address 
 
 The weight and the fiber content of an entry can only be set on ravelry.com: the API documents no field for them. Changing the name or the company also changes the entry's address on ravelry.com. The other rules are the same as for the yarn stash.
 
+## Handspun projects
+
+Ravelry's API does not expose handspun projects, so this add-on keeps them in a local SQLite database in the Docker volume `handspun_data`. Create or update the database with:
+
+```bash
+docker compose run --rm app alembic upgrade head
+```
+
+`docker compose down -v` deletes the volume and every handspun project in it. Set `HANDSPUN_DATABASE_URL` to use another SQLite file.
+
+A project belongs to a Ravelry username and has these fields:
+
+| Field | Notes |
+|---|---|
+| `name` | Required, up to 255 characters. |
+| `project_status_id` | Ravelry's project statuses: 1 In progress (default), 2 Finished, 3 Hibernating, 4 Frogged. |
+| `progress` | Whole number from 0 to 100. |
+| `started`, `completed` | Dates. Finishing a project without a completed date fills in today's date in `RAVELRY_TIMEZONE`. |
+| `notes` | Free text. |
+| `grist` | Yards per pound. |
+| `wpi` | Wraps per inch, a whole number. |
+| `twist_direction` | `S` or `Z`. |
+| `plies` | Number of plies. |
+| `tools`, `skein_names` | Lists of text. |
+| `fiber_stash_id`, `stash_id` | IDs of the source fiber and the resulting yarn on Ravelry. |
+
 ## Lint and test
 
 All linting and tests run inside Docker:
@@ -197,6 +223,7 @@ docker compose run --rm app pytest
 app/               Application package and CLI
 app/config/        Settings (pydantic-settings)
 app/ravelry/       Ravelry client, account, project, yarn stash and fiber stash services, input validation, interfaces and errors
+app/handspun/      Handspun projects: rules, database models, repository and migrations
 app/mcp/           MCP server, tool schemas, error mapping and tool handlers
 tests/             Unit tests
 docs/              Context, PR plan and manual test guides
@@ -210,6 +237,7 @@ docs/              Context, PR plan and manual test guides
 | Dependencies | plain pip (`requirements.txt`, `requirements-dev.txt`) |
 | Settings | pydantic-settings |
 | MCP | official Python SDK over stdio |
+| Local database | SQLite, SQLAlchemy 2.0, Alembic |
 | Runtime | Docker |
 
 ## License
