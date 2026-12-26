@@ -51,3 +51,11 @@ class RavelryResponseError(RavelryError):
 
 class RavelryAccountMismatch(RavelryError):
     """The authenticated Ravelry account differs from configured username."""
+
+
+class RavelryValidationError(RavelryError):
+    """Input was rejected locally; nothing was sent to Ravelry."""
+
+
+class RavelrySavedDifferently(RavelryError):
+    """Ravelry accepted a write but stored different values than requested."""

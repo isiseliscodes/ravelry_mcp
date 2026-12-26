@@ -155,6 +155,14 @@ class RavelryProjectsService:
                 raise RavelryResponseError(
                     f"Ravelry {key} response was not a JSON object"
                 )
+            entries = payload.get(key)
+            if not isinstance(entries, list) or any(
+                not isinstance(entry, dict) or not isinstance(entry.get("id"), int)
+                for entry in entries
+            ):
+                raise RavelryResponseError(
+                    f"Ravelry {key} response did not contain a list of entries"
+                )
             return payload
 
         return self._reference_cache.get_or_load(key, load)

@@ -123,3 +123,30 @@ def test_settings_direct_construction_requires_fields(
 
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+def test_timezone_defaults_to_utc(monkeypatch: pytest.MonkeyPatch) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.delenv("RAVELRY_TIMEZONE", raising=False)
+
+    assert load_settings(env_file=None).ravelry_timezone == "UTC"
+
+
+def test_timezone_is_read_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("RAVELRY_TIMEZONE", "America/Argentina/Buenos_Aires")
+
+    settings = load_settings(env_file=None)
+
+    assert settings.ravelry_timezone == "America/Argentina/Buenos_Aires"
+
+
+@pytest.mark.parametrize("value", ["Mars/Olympus", "", "../etc/passwd"])
+def test_invalid_timezone_fails_at_startup(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("RAVELRY_TIMEZONE", value)
+
+    with pytest.raises(ValidationError, match="RAVELRY_TIMEZONE"):
+        load_settings(env_file=None)

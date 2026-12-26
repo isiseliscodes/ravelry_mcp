@@ -187,3 +187,18 @@ def test_list_projects_tolerates_missing_or_invalid_paginator(
     page = RavelryProjectsService(client, "sample-account").list_projects()
 
     assert (page.total, page.page_count) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "response", [{}, {"crafts": ""}, {"crafts": ["Knitting"]}, {"crafts": [{}]}]
+)
+def test_malformed_reference_data_is_rejected_and_not_cached(response) -> None:
+    client = FakeRavelryClient()
+    service = RavelryProjectsService(client, "sample-account")
+    client.responses["/projects/crafts.json"] = response
+
+    with pytest.raises(RavelryResponseError, match="crafts"):
+        service.get_crafts()
+
+    client.responses["/projects/crafts.json"] = {"crafts": [{"id": 1}]}
+    assert service.get_crafts() == {"crafts": [{"id": 1}]}
