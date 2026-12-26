@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 6)
+## Current status (PR 7)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`.
 
 ## Requirements
 
@@ -166,6 +166,21 @@ Ravelry itself validates almost nothing. An unknown craft or status ID blanks th
 
 Fields you leave out stay unchanged. Renaming an entry also changes its address on ravelry.com. As with projects, input is checked before it is sent, the saved entry is compared with the request (`write_mismatch`), nothing is ever deleted, and `create_stash` is not idempotent.
 
+### Fiber stash
+
+`list_fiber` returns one page with the entries under `fiber_stash`. Ravelry only lists fiber mixed with yarn, so each call reads the combined list, one request per 100 entries. `get_fiber` returns one entry of the configured account by `fiber_id`. Ravelry returns fiber notes only as HTML, in `notes_html`.
+
+`create_fiber` and `update_fiber` take these fields:
+
+| Field | Notes |
+|---|---|
+| `name` | Required to create. |
+| `fiber_company_name`, `colorway`, `location`, `notes` | Free text. |
+| `status` | `In stash` (1), `All used up` (2), `Will trade or sell` (3), `Traded/sold/gifted` (4) or `In progress` (5). Name or ID. |
+| `clear_fields` | `update_fiber` only: any of `fiber_company_name`, `colorway`, `location`, `notes`. |
+
+The weight and the fiber content of an entry can only be set on ravelry.com: the API documents no field for them. Changing the name or the company also changes the entry's address on ravelry.com. The other rules are the same as for the yarn stash.
+
 ## Lint and test
 
 All linting and tests run inside Docker:
@@ -181,7 +196,7 @@ docker compose run --rm app pytest
 ```
 app/               Application package and CLI
 app/config/        Settings (pydantic-settings)
-app/ravelry/       Ravelry client, account, project and yarn stash services, input validation, interfaces and errors
+app/ravelry/       Ravelry client, account, project, yarn stash and fiber stash services, input validation, interfaces and errors
 app/mcp/           MCP server, tool schemas, error mapping and tool handlers
 tests/             Unit tests
 docs/              Context, PR plan and manual test guides

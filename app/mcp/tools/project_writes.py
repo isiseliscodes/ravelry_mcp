@@ -11,6 +11,7 @@ from app.config import Settings
 from app.mcp.errors import to_tool_error
 from app.mcp.schemas import ProjectDetailData, ToolSuccess
 from app.mcp.tools.clients import RavelryClientFactory, create_ravelry_client
+from app.ravelry.cache import TTLCache
 from app.ravelry.constants import MAX_PROJECT_PROGRESS, MIN_PROJECT_PROGRESS
 from app.ravelry.errors import RavelryError
 from app.ravelry.project_writes import (
@@ -18,7 +19,7 @@ from app.ravelry.project_writes import (
     Reference,
     utc_now,
 )
-from app.ravelry.projects import RavelryProjectsService, TTLCache
+from app.ravelry.projects import RavelryProjectsService
 from app.ravelry.protocols import RavelryClient
 
 Progress = Annotated[

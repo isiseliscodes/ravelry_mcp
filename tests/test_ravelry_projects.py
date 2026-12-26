@@ -2,8 +2,9 @@
 
 import pytest
 
+from app.ravelry.cache import TTLCache
 from app.ravelry.errors import RavelryNotFound, RavelryResponseError
-from app.ravelry.projects import RavelryProjectsService, TTLCache
+from app.ravelry.projects import RavelryProjectsService
 
 OWN_PROJECT = {
     "id": 123,

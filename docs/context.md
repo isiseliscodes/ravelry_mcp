@@ -89,7 +89,17 @@ Checked against the real API on 2026-12-26:
 | POST | `/people/{username}/fiber/{id}/create_photo.json` | Add photo |
 | GET | `/people/{username}/fiber/{id}/comments.json` | Comments |
 
-Helper endpoints: `/fiber_attributes.json`, `/fiber_categories.json`, `/fiber_attribute_groups/list.json`.
+Helper endpoints: `/fiber_attributes.json`, `/fiber_categories.json`, `/fiber_attribute_groups.json`.
+
+Checked against the real API on 2026-12-26:
+
+- There is no fiber-only list. In `stash/unified/list.json` every item has the keys `stash` and `fiber_stash`, and one of them is null.
+- The company is saved through `fiber_pack.personal_brand`. A top-level `fiber_company_name`, although documented, is accepted and ignored. The colorway is `fiber_pack.colorway`.
+- No documented field sets the weight. `total_weight` in `fiber_pack` is accepted and ignored.
+- An unknown `stash_status_id` returns 200 and blanks the status (the yarn stash returns 400). The valid IDs are the same as for yarn.
+- Notes are written as `notes` but only returned as `notes_html`.
+- `/fiber_attribute_groups/list.json`, the documented path, returns 302. The path in the documentation's example, `/fiber_attribute_groups.json`, works.
+- The attributes and categories cannot be written to a fiber entry.
 
 ## Handspun findings
 

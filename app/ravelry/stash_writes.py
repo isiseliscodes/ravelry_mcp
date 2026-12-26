@@ -1,6 +1,5 @@
 """Create and update yarn stash entries with validated input."""
 
-import json
 from collections.abc import Iterable
 from math import isclose
 from typing import Any
@@ -10,19 +9,16 @@ from app.ravelry.constants import (
     CLEARABLE_STASH_FIELDS,
     HANDSPUN_ONLY_STASH_STATUS_ID,
 )
-from app.ravelry.errors import (
-    RavelryResponseError,
-    RavelrySavedDifferently,
-    RavelryValidationError,
-)
+from app.ravelry.errors import RavelryValidationError
 from app.ravelry.project_input import validate_clear_fields
 from app.ravelry.protocols import RavelryClient
-from app.ravelry.stash import RavelryStashService
+from app.ravelry.stash import RavelryStashService, status_id_of
 from app.ravelry.stash_input import (
     QUANTITY_FIELD_NAMES,
     StashChanges,
     build_stash_payload,
 )
+from app.ravelry.writes import reject_mismatches, submit_data
 
 
 class RavelryStashWriteService:
@@ -65,7 +61,7 @@ class RavelryStashWriteService:
             )
         if "stash_status_id" in payload or "handspun" in payload:
             _check_status_fits_handspun(
-                payload.get("stash_status_id", _status_id(existing)),
+                payload.get("stash_status_id", status_id_of(existing)),
                 payload.get("handspun", bool(existing.get("handspun"))),
             )
         return self._submit(f"{self._base_path}/{stash_id}.json", payload, changes)
@@ -73,17 +69,10 @@ class RavelryStashWriteService:
     def _submit(
         self, path: str, payload: dict[str, Any], changes: StashChanges
     ) -> dict[str, Any]:
-        response = self._client.post(path, data={"data": json.dumps(payload)})
-        entry = response.get("stash") if isinstance(response, dict) else None
-        if not isinstance(entry, dict):
-            raise RavelryResponseError("Ravelry write response had no stash object")
-        mismatched = _find_mismatches(payload, changes, entry)
-        if mismatched:
-            raise RavelrySavedDifferently(
-                f"Ravelry saved stash entry {entry.get('id')} with different values "
-                f"than requested for {', '.join(mismatched)}. Check it on "
-                f"ravelry.com before trying again."
-            )
+        entry = submit_data(self._client, path, payload, key="stash")
+        reject_mismatches(
+            entry, _find_mismatches(payload, changes, entry), "stash entry"
+        )
         return entry
 
 
@@ -92,11 +81,6 @@ def _check_status_fits_handspun(status_id: int | None, handspun: bool) -> None:
         raise RavelryValidationError(
             'The stash status "In progress" is only for handspun entries.'
         )
-
-
-def _status_id(entry: dict[str, Any]) -> int | None:
-    status = entry.get("stash_status")
-    return status.get("id") if isinstance(status, dict) else None
 
 
 def _primary_pack(entry: dict[str, Any]) -> dict[str, Any]:
@@ -118,7 +102,7 @@ def _find_mismatches(
     mismatched = []
     if changes.handspun not in (None, entry.get("handspun")):
         mismatched.append("handspun")
-    if payload.get("stash_status_id") not in (None, _status_id(entry)):
+    if payload.get("stash_status_id") not in (None, status_id_of(entry)):
         mismatched.append("status")
     if changes.yarn_id is not None:
         saved_yarn_id = yarn.get("id") if isinstance(yarn, dict) else None

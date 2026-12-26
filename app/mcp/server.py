@@ -7,6 +7,11 @@ from mcp.types import ToolAnnotations
 
 from app.config import Settings
 from app.mcp.tools.clients import RavelryClientFactory, create_ravelry_client
+from app.mcp.tools.fiber import create_get_fiber_handler, create_list_fiber_handler
+from app.mcp.tools.fiber_writes import (
+    create_create_fiber_handler,
+    create_update_fiber_handler,
+)
 from app.mcp.tools.project_writes import (
     create_create_project_handler,
     create_update_project_handler,
@@ -21,9 +26,9 @@ from app.mcp.tools.stash_writes import (
     create_update_stash_handler,
 )
 from app.mcp.tools.whoami import ClientFactory, create_whoami_handler
-from app.ravelry.constants import PROJECT_REFERENCE_DATA_TTL_SECONDS
+from app.ravelry.cache import TTLCache
+from app.ravelry.constants import REFERENCE_DATA_TTL_SECONDS
 from app.ravelry.project_writes import utc_now
-from app.ravelry.projects import TTLCache
 from mcp.server import MCPServer
 
 
@@ -45,7 +50,7 @@ def create_mcp_server(
         annotations=ToolAnnotations(read_only_hint=True),
     )(handler)
     ravelry_factory = ravelry_client_factory or create_ravelry_client
-    reference_cache = TTLCache(PROJECT_REFERENCE_DATA_TTL_SECONDS)
+    reference_cache = TTLCache(REFERENCE_DATA_TTL_SECONDS)
     server.tool(
         title="List knitting projects",
         annotations=ToolAnnotations(read_only_hint=True),
@@ -79,6 +84,7 @@ def create_mcp_server(
         ),
     )(create_update_project_handler(settings, ravelry_factory, reference_cache, clock))
     _register_stash_tools(server, settings, ravelry_factory)
+    _register_fiber_tools(server, settings, ravelry_factory)
     return server
 
 
@@ -105,3 +111,28 @@ def _register_stash_tools(
             read_only_hint=False, destructive_hint=False, idempotent_hint=True
         ),
     )(create_update_stash_handler(settings, client_factory))
+
+
+def _register_fiber_tools(
+    server: MCPServer, settings: Settings, client_factory: RavelryClientFactory
+) -> None:
+    server.tool(
+        title="List fiber stash",
+        annotations=ToolAnnotations(read_only_hint=True),
+    )(create_list_fiber_handler(settings, client_factory))
+    server.tool(
+        title="Get fiber stash entry",
+        annotations=ToolAnnotations(read_only_hint=True),
+    )(create_get_fiber_handler(settings, client_factory))
+    server.tool(
+        title="Create fiber stash entry",
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=False
+        ),
+    )(create_create_fiber_handler(settings, client_factory))
+    server.tool(
+        title="Update fiber stash entry",
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=True
+        ),
+    )(create_update_fiber_handler(settings, client_factory))
