@@ -18,6 +18,7 @@ from app.ravelry.errors import (
     RavelryNotFound,
     RavelryUnauthorized,
     RavelryUnavailable,
+    RavelryUnconfirmedRequest,
 )
 
 BASE = "https://api.ravelry.com"
@@ -152,6 +153,36 @@ def test_pagination_yields_items_and_sends_page_parameters() -> None:
     assert all(call.request.url.params["page_size"] == "2" for call in route.calls)
 
 
+def test_pagination_continues_when_ravelry_caps_the_page_size() -> None:
+    def respond(request: httpx.Request) -> httpx.Response:
+        page = int(request.url.params["page"])
+        return httpx.Response(
+            200,
+            json={"items": [{"id": page}], "paginator": {"page_count": 3}},
+        )
+
+    with respx.mock(base_url=BASE) as router:
+        route = router.get("/items.json").mock(side_effect=respond)
+        with make_client() as client:
+            items = list(client.iter_pages("/items.json", collection_key="items"))
+
+    assert items == [{"id": 1}, {"id": 2}, {"id": 3}]
+    assert route.call_count == 3
+
+
+def test_pagination_stops_at_an_empty_page() -> None:
+    with respx.mock(base_url=BASE) as router:
+        route = router.get("/items.json").mock(
+            return_value=httpx.Response(
+                200, json={"items": [], "paginator": {"page_count": 9}}
+            )
+        )
+        with make_client() as client:
+            assert not list(client.iter_pages("/items.json", collection_key="items"))
+
+    assert route.call_count == 1
+
+
 def test_pagination_rejects_missing_collection_field() -> None:
     with respx.mock(base_url=BASE) as router:
         router.get("/items.json").mock(return_value=httpx.Response(200, json={}))
@@ -169,3 +200,24 @@ def test_normalize_nulls_handles_nested_values() -> None:
     }
     assert get_value_or_empty({}, "name") == ""
     assert get_value_or_empty({"name": None}, "name") == ""
+
+
+@pytest.mark.parametrize(
+    ("failure", "unconfirmed"),
+    [
+        (httpx.ReadTimeout, True),
+        (httpx.RemoteProtocolError, True),
+        (httpx.ConnectError, False),
+        (httpx.ConnectTimeout, False),
+    ],
+)
+def test_post_tells_whether_the_write_may_have_been_processed(
+    failure: type[httpx.RequestError], unconfirmed: bool
+) -> None:
+    with respx.mock(base_url=BASE) as router:
+        route = router.post("/items.json").mock(side_effect=failure("sample"))
+        with make_client() as client, pytest.raises(RavelryConnectionError) as excinfo:
+            client.post("/items.json", data={})
+
+    assert isinstance(excinfo.value, RavelryUnconfirmedRequest) is unconfirmed
+    assert route.call_count == 1

@@ -1,7 +1,6 @@
 """Read-only MCP tools for Ravelry projects."""
 
 from collections.abc import Callable
-from contextlib import AbstractContextManager
 from typing import Annotated
 
 from pydantic import Field
@@ -9,26 +8,15 @@ from pydantic import Field
 from app.config import Settings
 from app.mcp.errors import to_tool_error
 from app.mcp.schemas import ProjectDetailData, ProjectsPageData, ToolSuccess
-from app.ravelry.client import HttpRavelryClient
+from app.mcp.tools.clients import RavelryClientFactory, create_ravelry_client
 from app.ravelry.constants import DEFAULT_PROJECT_PAGE_SIZE, MAX_PROJECT_PAGE_SIZE
 from app.ravelry.errors import RavelryError
 from app.ravelry.projects import RavelryProjectsService, TTLCache
-from app.ravelry.protocols import RavelryClient
-
-ProjectClientFactory = Callable[[Settings], AbstractContextManager[RavelryClient]]
-
-
-def create_project_client(settings: Settings) -> AbstractContextManager[RavelryClient]:
-    """Create the configured HTTP client for project read operations."""
-    return HttpRavelryClient(
-        settings.ravelry_access_key,
-        settings.ravelry_personal_key,
-    )
 
 
 def create_list_projects_handler(
     settings: Settings,
-    client_factory: ProjectClientFactory = create_project_client,
+    client_factory: RavelryClientFactory = create_ravelry_client,
     reference_cache: TTLCache | None = None,
 ) -> Callable[..., ToolSuccess[ProjectsPageData]]:
     """Build a paginated project-list handler with injected dependencies."""
@@ -64,7 +52,7 @@ def create_list_projects_handler(
 
 def create_get_project_handler(
     settings: Settings,
-    client_factory: ProjectClientFactory = create_project_client,
+    client_factory: RavelryClientFactory = create_ravelry_client,
     reference_cache: TTLCache | None = None,
 ) -> Callable[[Annotated[int, Field(gt=0)]], ToolSuccess[ProjectDetailData]]:
     """Build a project-detail handler with its dependencies injected."""

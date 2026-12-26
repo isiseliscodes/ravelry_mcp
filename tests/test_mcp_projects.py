@@ -75,7 +75,7 @@ def test_project_tools_return_shared_success_envelopes() -> None:
     server = create_mcp_server(
         make_settings(),
         client_factory=make_client_factory,
-        project_client_factory=make_client_factory,
+        ravelry_client_factory=make_client_factory,
     )
 
     listing, detail = anyio.run(call_project_tools, server)
@@ -102,7 +102,7 @@ def make_server():
     return create_mcp_server(
         make_settings(),
         client_factory=make_client_factory,
-        project_client_factory=make_client_factory,
+        ravelry_client_factory=make_client_factory,
     )
 
 

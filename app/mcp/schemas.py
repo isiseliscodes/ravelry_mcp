@@ -32,3 +32,19 @@ class ProjectDetailData(BaseModel):
     """Project detail returned by the get_project tool."""
 
     project: dict[str, Any]
+
+
+class StashPageData(BaseModel):
+    """One page of yarn stash entries returned by the list_stash tool."""
+
+    page: int
+    page_size: int
+    total: int | None = None
+    page_count: int | None = None
+    stash: list[dict[str, Any]]
+
+
+class StashDetailData(BaseModel):
+    """Yarn stash entry returned by the get, create and update stash tools."""
+
+    stash: dict[str, Any]

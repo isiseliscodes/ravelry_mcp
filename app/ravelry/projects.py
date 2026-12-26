@@ -13,8 +13,13 @@ from app.ravelry.constants import (
     MAX_PROJECT_PAGE_SIZE,
     PROJECT_REFERENCE_DATA_TTL_SECONDS,
 )
-from app.ravelry.errors import RavelryNotFound, RavelryResponseError
+from app.ravelry.errors import RavelryResponseError
 from app.ravelry.protocols import RavelryClient
+from app.ravelry.responses import (
+    paginator_count,
+    require_items,
+    require_owned_item,
+)
 
 
 class TTLCache:
@@ -54,11 +59,6 @@ class ProjectsPage:
     page_count: int | None
 
 
-def _paginator_count(paginator: Any, key: str) -> int | None:
-    value = paginator.get(key) if isinstance(paginator, dict) else None
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
-
-
 class RavelryProjectsService:
     """Read projects and cache project reference endpoints for one account."""
 
@@ -91,52 +91,25 @@ class RavelryProjectsService:
             f"/projects/{self._username}/list.json",
             params={"page": page, "page_size": page_size},
         )
-        if not isinstance(payload, dict):
-            raise RavelryResponseError("Ravelry project list was not a JSON object")
-        projects = payload.get("projects")
-        if not isinstance(projects, list) or any(
-            not isinstance(project, dict) for project in projects
-        ):
-            raise RavelryResponseError(
-                "Ravelry project list did not contain a list of project objects"
-            )
-        paginator = payload.get("paginator")
         return ProjectsPage(
-            projects=projects,
-            total=_paginator_count(paginator, "results"),
-            page_count=_paginator_count(paginator, "page_count"),
+            projects=require_items(payload, "projects", "project"),
+            total=paginator_count(payload, "results"),
+            page_count=paginator_count(payload, "page_count"),
         )
 
     def get_project(self, project_id: int) -> dict[str, Any]:
-        """Return one validated project detail owned by the configured account.
-
-        Ravelry ignores the username in this URL and serves any public project
-        by ID, so ownership is checked on the response.
-        """
+        """Return one validated project detail owned by the configured account."""
         if project_id < 1:
             raise ValueError("project_id must be greater than zero")
 
         payload = self._client.get(f"/projects/{self._username}/{project_id}.json")
-        if not isinstance(payload, dict) or not isinstance(
-            payload.get("project"), dict
-        ):
-            raise RavelryResponseError(
-                "Ravelry project detail did not contain a project object"
-            )
-        project = payload["project"]
-        owner = project.get("user")
-        owner_name = owner.get("username") if isinstance(owner, dict) else None
-        if not isinstance(owner_name, str):
-            raise RavelryResponseError("Ravelry project detail did not name its owner")
-        if owner_name.casefold() != self._configured_username.casefold():
-            raise RavelryNotFound(
-                "Project belongs to a different Ravelry account", status_code=404
-            )
-        if project.get("id") != project_id:
-            raise RavelryResponseError(
-                "Ravelry project detail did not match the requested ID"
-            )
-        return project
+        return require_owned_item(
+            payload,
+            "project",
+            "project",
+            item_id=project_id,
+            username=self._configured_username,
+        )
 
     def get_crafts(self) -> dict[str, Any]:
         """Return the project crafts reference response, cached for one hour."""
