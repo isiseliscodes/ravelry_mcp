@@ -39,8 +39,8 @@ _DEFAULTS: dict[str, Any] = {
     "fiber_stash_id": None,
     "stash_id": None,
 }
-EDITABLE_FIELDS = frozenset({"name", *_DEFAULTS})
-_REQUIRED_FIELDS = ("name", "project_status_id", "progress")
+EDITABLE_FIELDS = frozenset({"name", "synchronized", *_DEFAULTS})
+_REQUIRED_FIELDS = ("name", "project_status_id", "progress", "synchronized")
 _DATE_FIELDS = ("started", "completed")
 _TEXT_FIELDS = ("name", "notes")
 _LIST_FIELDS = ("tools", "skein_names")
@@ -96,12 +96,23 @@ class HandspunService:
     def _new_project(self, username: str, changes: Mapping[str, Any]) -> dict[str, Any]:
         if changes.get("name") is None:
             raise HandspunValidationError("name is required.")
+        if "synchronized" in changes:
+            raise HandspunValidationError(
+                "synchronized cannot be set on a new project, which always starts "
+                "as not synchronized."
+            )
         now = self._clock()
         values = {**deepcopy(_DEFAULTS), **_validate(changes)}
         if "completed" not in changes:
             values.update(self._completion_date(values))
         _validate_date_order(values["started"], values["completed"])
-        return {**values, "username": username, "created_at": now, "updated_at": now}
+        return {
+            **values,
+            "synchronized": False,
+            "username": username,
+            "created_at": now,
+            "updated_at": now,
+        }
 
     def get_project(self, username: str, project_id: int) -> HandspunProject:
         """Return one project of the user."""
@@ -119,16 +130,34 @@ class HandspunService:
             )
         return self._repository.list(username, page=page, page_size=page_size)
 
+    def list_all_projects(self, username: str) -> list[HandspunProject]:
+        """Return every project of the user, newest first."""
+        projects: list[HandspunProject] = []
+        for page in range(1, MAX_PAGE + 1):
+            result = self._repository.list(username, page=page, page_size=MAX_PAGE_SIZE)
+            projects += result.projects
+            if len(result.projects) < MAX_PAGE_SIZE:
+                break
+        return projects
+
     def update_project(
         self, username: str, project_id: int, changes: Mapping[str, Any]
     ) -> HandspunProject:
-        """Change only the given fields of one project of the user."""
+        """Change only the given fields of one project of the user.
+
+        A change to its data also marks the project as not synchronized.
+        """
         values = _validate(changes)
         if not values:
             raise HandspunValidationError("Provide at least one field to change.")
+        if values.get("synchronized") and len(values) > 1:
+            raise HandspunValidationError(
+                "Set synchronized to true on its own, after checking that Ravelry "
+                "has the same data."
+            )
 
         def decide(existing: HandspunProject) -> dict[str, Any]:
-            decided = {**values, "updated_at": self._clock()}
+            decided = dict(values)
             if (
                 "completed" not in values
                 and existing.completed is None
@@ -139,7 +168,13 @@ class HandspunService:
                 decided.get("started", existing.started),
                 decided.get("completed", existing.completed),
             )
-            return decided
+            if any(
+                getattr(existing, field) != value
+                for field, value in decided.items()
+                if field != "synchronized"
+            ):
+                decided["synchronized"] = False
+            return {**decided, "updated_at": self._clock()}
 
         return self._repository.update(username, project_id, decide)
 
@@ -185,6 +220,8 @@ def _validate(changes: Mapping[str, Any]) -> dict[str, Any]:
         raise HandspunValidationError(
             f"progress must be a whole number from {MIN_PROGRESS} to {MAX_PROGRESS}."
         )
+    if "synchronized" in values and not isinstance(values["synchronized"], bool):
+        raise HandspunValidationError("synchronized must be true or false.")
     twist = values.get("twist_direction")
     if twist is not None and twist not in TWIST_DIRECTIONS:
         raise HandspunValidationError("twist_direction must be S or Z.")

@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 11)
+## Current status (PR 12)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them. PR 10 adds their MCP tools: `list_handspun`, `get_handspun`, `create_handspun`, `update_handspun_progress` and `finish_handspun`. PR 11 adds the import of existing handspun projects from a CSV file.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them. PR 10 adds their MCP tools: `list_handspun`, `get_handspun`, `create_handspun`, `update_handspun_progress` and `finish_handspun`. PR 11 adds the import of existing handspun projects from a CSV file. PR 12 adds a page that shows the handspun projects and a mark for the ones synchronized with Ravelry.
 
 ## Requirements
 
@@ -199,7 +199,7 @@ Ravelry's API does not expose handspun projects, so this add-on keeps them in a 
 docker compose up -d handspun-api
 ```
 
-This also creates or updates the database. The API listens on `http://localhost:8000`; set `HANDSPUN_API_PORT` in `.env` to use another port. Interactive documentation is at `/docs`, and the OpenAPI specification at `/openapi.json`. Stop it with `docker compose stop handspun-api`.
+This also creates or updates the database. Open `http://localhost:8000` in a browser to see all your handspun projects; the page is read-only. The API listens on the same address; set `HANDSPUN_API_PORT` in `.env` to use another port. Interactive documentation is at `/docs`, and the OpenAPI specification at `/openapi.json`. Stop it with `docker compose stop handspun-api`.
 
 `docker compose down -v` deletes the volume and every handspun project in it. Set `HANDSPUN_DATABASE_URL` to use another SQLite file.
 
@@ -219,6 +219,7 @@ A project belongs to a Ravelry username and has these fields:
 | `tools`, `skein_names` | Lists of text. |
 | `fiber_stash_id`, `stash_id` | IDs of the source fiber and the resulting yarn on Ravelry. |
 | `permalink` | Last part of the project's address on ravelry.com. Read-only, and only set for imported projects. |
+| `synchronized` | Whether ravelry.com has the same data. Starts as `false`. Set it to `true` on its own, after checking the project there. Any later change to the project's data sets it back to `false`. It cannot notice changes made on ravelry.com. |
 
 ### Handspun tools
 
@@ -272,6 +273,7 @@ If any row has an error, all errors are listed by row and nothing is imported. R
 
 | Method | Route | Purpose |
 |---|---|---|
+| GET | `/` | Page with all projects, for a browser |
 | GET | `/people/{username}/handspun/list.json` | List, newest first (`page`, `page_size`: default 50, maximum 100) |
 | GET | `/people/{username}/handspun/{id}.json` | Detail |
 | POST | `/people/{username}/handspun/create.json` | Create |

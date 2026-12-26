@@ -72,6 +72,7 @@ def test_create_returns_the_project_in_ravelry_style(api) -> None:
         "fiber_stash_id": 11,
         "stash_id": None,
         "permalink": None,
+        "synchronized": False,
         "created_at": "2026/12/15 23:30:00 +0000",
         "updated_at": "2026/12/15 23:30:00 +0000",
         "user": {"username": "Sample-Account"},
@@ -248,6 +249,56 @@ def test_requests_from_other_websites_are_rejected(api) -> None:
     assert rebound.status_code == 400
     assert own.status_code == 200
     assert api.get(f"{BASE}/list.json").json()["paginator"]["results"] == 1
+
+
+def test_the_synchronized_mark_is_reset_by_a_change(api) -> None:
+    path = f"{create(api, name='Spin')['id']}.json"
+
+    marked = send(api, path, synchronized=True).json()["handspun_project"]
+    changed = send(api, path, progress=10).json()["handspun_project"]
+    invalid = send(api, path, synchronized="yes")
+
+    assert (marked["synchronized"], changed["synchronized"]) == (True, False)
+    assert invalid.status_code == 400
+
+
+def test_the_page_shows_every_project_and_its_mark(api) -> None:
+    for number in range(101):
+        create(api, name=f"Spin {number}.")
+    send(api, "1.json", synchronized=True)
+
+    page = api.get("/")
+
+    assert page.status_code == 200
+    assert page.headers["content-type"].startswith("text/html")
+    assert all(f"Spin {number}." in page.text for number in range(101))
+    assert page.text.count("Not synchronized") == 100
+    assert page.text.count("Synchronized with Ravelry") == 1
+
+
+def test_the_page_shows_the_filled_fields_as_plain_text(api) -> None:
+    create(
+        api,
+        name="<b>Spin</b>",
+        notes="<script>alert(1)</script>",
+        started="2026/12/01",
+        grist=1200,
+        tools=["Wheel", "Niddy noddy"],
+    )
+
+    page = api.get("/").text
+
+    assert "&lt;b&gt;Spin&lt;/b&gt;" in page
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page
+    assert "<script" not in page
+    assert "2026-12-01" in page
+    assert "1200 yards per pound" in page
+    assert "Wheel, Niddy noddy" in page
+    assert "Completed" not in page
+
+
+def test_the_page_without_projects_says_so(api) -> None:
+    assert "No handspun projects yet" in api.get("/").text
 
 
 def test_openapi_documents_the_routes_and_payload(api) -> None:
