@@ -58,6 +58,10 @@ def test_whoami_is_registered_and_returns_shared_success_envelope() -> None:
         "get_stash",
         "create_stash",
         "update_stash",
+        "list_fiber",
+        "get_fiber",
+        "create_fiber",
+        "update_fiber",
     }
     read_only = {t.name for t in tools.tools if t.annotations.read_only_hint}
     assert read_only == {
@@ -66,6 +70,8 @@ def test_whoami_is_registered_and_returns_shared_success_envelope() -> None:
         "get_project",
         "list_stash",
         "get_stash",
+        "list_fiber",
+        "get_fiber",
     }
     assert result.is_error is False
     assert result.structured_content == {

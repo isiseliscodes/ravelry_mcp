@@ -51,3 +51,18 @@ def require_owned_item(
             f"Ravelry {label} detail did not match the requested ID"
         )
     return item
+
+
+def require_reference_data(payload: Any, key: str) -> dict[str, Any]:
+    """Return a reference response after checking that its entries have IDs."""
+    if not isinstance(payload, dict):
+        raise RavelryResponseError(f"Ravelry {key} response was not a JSON object")
+    entries = payload.get(key)
+    if not isinstance(entries, list) or any(
+        not isinstance(entry, dict) or not isinstance(entry.get("id"), int)
+        for entry in entries
+    ):
+        raise RavelryResponseError(
+            f"Ravelry {key} response did not contain a list of entries"
+        )
+    return payload

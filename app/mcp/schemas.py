@@ -48,3 +48,19 @@ class StashDetailData(BaseModel):
     """Yarn stash entry returned by the get, create and update stash tools."""
 
     stash: dict[str, Any]
+
+
+class FiberPageData(BaseModel):
+    """One page of fiber stash entries returned by the list_fiber tool."""
+
+    page: int
+    page_size: int
+    total: int | None = None
+    page_count: int | None = None
+    fiber_stash: list[dict[str, Any]]
+
+
+class FiberDetailData(BaseModel):
+    """Fiber stash entry returned by the get, create and update fiber tools."""
+
+    fiber_stash: dict[str, Any]

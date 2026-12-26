@@ -1,6 +1,5 @@
 """Create and update Ravelry knitting projects with validated input."""
 
-import json
 from collections.abc import Callable, Iterable
 from datetime import UTC, date, datetime
 from typing import Any
@@ -8,11 +7,7 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from app.ravelry.constants import DEFAULT_CRAFT_NAME, FINISHED_STATUS_NAME
-from app.ravelry.errors import (
-    RavelryResponseError,
-    RavelrySavedDifferently,
-    RavelryValidationError,
-)
+from app.ravelry.errors import RavelryValidationError
 from app.ravelry.project_input import (
     find_reference_id,
     format_project_date,
@@ -26,6 +21,7 @@ from app.ravelry.project_input import (
 )
 from app.ravelry.projects import RavelryProjectsService
 from app.ravelry.protocols import RavelryClient
+from app.ravelry.writes import reject_mismatches, submit_data
 
 Reference = int | str
 _VERIFIED_FIELDS = (
@@ -195,19 +191,11 @@ class RavelryProjectWriteService:
         return self._clock().astimezone(self._timezone).date()
 
     def _submit(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
-        response = self._client.post(path, data={"data": json.dumps(payload)})
-        project = response.get("project") if isinstance(response, dict) else None
-        if not isinstance(project, dict):
-            raise RavelryResponseError("Ravelry write response had no project object")
+        project = submit_data(self._client, path, payload, key="project")
         mismatched = [
             field
             for field in _VERIFIED_FIELDS
             if field in payload and project.get(field) != payload[field]
         ]
-        if mismatched:
-            raise RavelrySavedDifferently(
-                f"Ravelry saved project {project.get('id')} with different values "
-                f"than requested for {', '.join(mismatched)}. Check it on "
-                f"ravelry.com before trying again."
-            )
+        reject_mismatches(project, mismatched, "project")
         return project

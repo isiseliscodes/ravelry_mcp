@@ -9,9 +9,10 @@ from app.config import Settings
 from app.mcp.errors import to_tool_error
 from app.mcp.schemas import ProjectDetailData, ProjectsPageData, ToolSuccess
 from app.mcp.tools.clients import RavelryClientFactory, create_ravelry_client
+from app.ravelry.cache import TTLCache
 from app.ravelry.constants import DEFAULT_PROJECT_PAGE_SIZE, MAX_PROJECT_PAGE_SIZE
 from app.ravelry.errors import RavelryError
-from app.ravelry.projects import RavelryProjectsService, TTLCache
+from app.ravelry.projects import RavelryProjectsService
 
 
 def create_list_projects_handler(

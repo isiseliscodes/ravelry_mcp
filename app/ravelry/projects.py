@@ -1,53 +1,22 @@
-"""Project read operations and short-lived project reference data cache."""
+"""Project read operations and project reference data."""
 
-from collections.abc import Callable
-from copy import deepcopy
 from dataclasses import dataclass
-from threading import Lock
-from time import monotonic
 from typing import Any
 from urllib.parse import quote
 
+from app.ravelry.cache import TTLCache
 from app.ravelry.constants import (
     DEFAULT_PROJECT_PAGE_SIZE,
     MAX_PROJECT_PAGE_SIZE,
-    PROJECT_REFERENCE_DATA_TTL_SECONDS,
+    REFERENCE_DATA_TTL_SECONDS,
 )
-from app.ravelry.errors import RavelryResponseError
 from app.ravelry.protocols import RavelryClient
 from app.ravelry.responses import (
     paginator_count,
     require_items,
     require_owned_item,
+    require_reference_data,
 )
-
-
-class TTLCache:
-    """Small thread-safe in-memory cache for process-wide reference data."""
-
-    def __init__(
-        self,
-        ttl_seconds: int,
-        clock: Callable[[], float] = monotonic,
-    ) -> None:
-        if ttl_seconds <= 0:
-            raise ValueError("Cache TTL must be greater than zero")
-        self._ttl_seconds = ttl_seconds
-        self._clock = clock
-        self._entries: dict[str, tuple[float, Any]] = {}
-        self._lock = Lock()
-
-    def get_or_load(self, key: str, loader: Callable[[], Any]) -> Any:
-        """Return an unexpired cached value, otherwise load and cache a copy."""
-        with self._lock:
-            entry = self._entries.get(key)
-            if entry is not None and entry[0] > self._clock():
-                return deepcopy(entry[1])
-
-        value = loader()
-        with self._lock:
-            self._entries[key] = (self._clock() + self._ttl_seconds, deepcopy(value))
-        return deepcopy(value)
 
 
 @dataclass(frozen=True)
@@ -71,9 +40,7 @@ class RavelryProjectsService:
         self._client = client
         self._configured_username = username
         self._username = quote(username, safe="")
-        self._reference_cache = reference_cache or TTLCache(
-            PROJECT_REFERENCE_DATA_TTL_SECONDS
-        )
+        self._reference_cache = reference_cache or TTLCache(REFERENCE_DATA_TTL_SECONDS)
 
     def list_projects(
         self,
@@ -123,19 +90,6 @@ class RavelryProjectsService:
 
     def _get_reference_data(self, key: str, path: str) -> dict[str, Any]:
         def load() -> dict[str, Any]:
-            payload = self._client.post(path)
-            if not isinstance(payload, dict):
-                raise RavelryResponseError(
-                    f"Ravelry {key} response was not a JSON object"
-                )
-            entries = payload.get(key)
-            if not isinstance(entries, list) or any(
-                not isinstance(entry, dict) or not isinstance(entry.get("id"), int)
-                for entry in entries
-            ):
-                raise RavelryResponseError(
-                    f"Ravelry {key} response did not contain a list of entries"
-                )
-            return payload
+            return require_reference_data(self._client.post(path), key)
 
         return self._reference_cache.get_or_load(key, load)

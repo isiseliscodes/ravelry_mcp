@@ -22,6 +22,32 @@ class StashPage:
     total: int | None
     page_count: int | None
 
+    @classmethod
+    def from_matches(
+        cls, matches: list[dict[str, Any]], page: int, page_size: int
+    ) -> "StashPage":
+        """Cut one page out of a complete list of entries."""
+        start = (page - 1) * page_size
+        return cls(
+            entries=matches[start : start + page_size],
+            total=len(matches),
+            page_count=ceil(len(matches) / page_size),
+        )
+
+
+def validate_paging(page: int, page_size: int) -> None:
+    """Reject page numbers and sizes outside the supported range."""
+    if page < 1:
+        raise ValueError("page must be at least 1")
+    if not 1 <= page_size <= MAX_STASH_PAGE_SIZE:
+        raise ValueError(f"page_size must be between 1 and {MAX_STASH_PAGE_SIZE}")
+
+
+def status_id_of(entry: dict[str, Any]) -> int | None:
+    """Return the status ID of a yarn or fiber entry, if it has one."""
+    status = entry.get("stash_status")
+    return status.get("id") if isinstance(status, dict) else None
+
 
 class RavelryStashService:
     """Read the yarn stash of one account."""
@@ -44,10 +70,7 @@ class RavelryStashService:
         Ravelry cannot filter by handspun, so a filtered listing reads the whole
         stash (one request per 100 entries) and pages through the matches here.
         """
-        if page < 1:
-            raise ValueError("page must be at least 1")
-        if not 1 <= page_size <= MAX_STASH_PAGE_SIZE:
-            raise ValueError(f"page_size must be between 1 and {MAX_STASH_PAGE_SIZE}")
+        validate_paging(page, page_size)
         if handspun is not None:
             return self._list_filtered(page, page_size, handspun)
 
@@ -82,9 +105,4 @@ class RavelryStashService:
             )
             if bool(entry.get("handspun")) is handspun
         ]
-        start = (page - 1) * page_size
-        return StashPage(
-            entries=matches[start : start + page_size],
-            total=len(matches),
-            page_count=ceil(len(matches) / page_size),
-        )
+        return StashPage.from_matches(matches, page, page_size)

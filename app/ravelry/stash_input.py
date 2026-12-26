@@ -50,11 +50,7 @@ def build_stash_payload(
             "Give either name or yarn_id: an entry linked to a Ravelry yarn "
             "takes its name from that yarn."
         )
-    conflicts = sorted(f for f in cleared if getattr(changes, f) is not None)
-    if conflicts:
-        raise RavelryValidationError(
-            f"Cannot both set and clear {', '.join(conflicts)}."
-        )
+    reject_set_and_cleared(changes, cleared)
 
     payload: dict[str, Any] = {}
     if changes.yarn_id is not None:
@@ -92,6 +88,15 @@ def build_stash_payload(
     if pack:
         payload["pack"] = pack
     return payload
+
+
+def reject_set_and_cleared(changes: object, cleared: Iterable[str]) -> None:
+    """Reject fields that are both given a value and listed for clearing."""
+    conflicts = sorted(f for f in cleared if getattr(changes, f) is not None)
+    if conflicts:
+        raise RavelryValidationError(
+            f"Cannot both set and clear {', '.join(conflicts)}."
+        )
 
 
 def require_text(value: str, field: str) -> str:
