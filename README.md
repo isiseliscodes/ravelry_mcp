@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 8)
+## Current status (PR 9)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects; the API and MCP tools for them come in the next PRs.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them; the MCP tools come in the next PR.
 
 ## Requirements
 
@@ -24,6 +24,16 @@ docker compose build
 ```
 
 Optionally set `RAVELRY_TIMEZONE` to an IANA timezone name such as `America/Argentina/Buenos_Aires` (default `UTC`). It decides what "today" means when a project is finished without a completion date. Ravelry does not expose an account timezone, so it cannot be read from the API. An invalid name stops the server at startup.
+
+## How it runs
+
+Everything runs in Docker, from one image built from this folder:
+
+- **MCP server (`app`):** your MCP client starts it with `docker compose run` when it connects and removes the container when it disconnects. It talks to the client over standard input/output and to Ravelry over HTTPS.
+- **Handspun API (`handspun-api`):** a local HTTP server for handspun projects that keeps running until you stop it. Only this computer can reach it.
+- **Database:** a SQLite file in the Docker volume `handspun_data`. It survives container removal and rebuilds.
+
+The containers use the code in this folder directly. To update, run `git pull` and restart the MCP client and the API. If `requirements.txt` or the `Dockerfile` changed, run `docker compose build` first.
 
 ## Run
 
@@ -183,11 +193,13 @@ The weight and the fiber content of an entry can only be set on ravelry.com: the
 
 ## Handspun projects
 
-Ravelry's API does not expose handspun projects, so this add-on keeps them in a local SQLite database in the Docker volume `handspun_data`. Create or update the database with:
+Ravelry's API does not expose handspun projects, so this add-on keeps them in a local SQLite database and serves them through a local HTTP API shaped like Ravelry's. Start it with:
 
 ```bash
-docker compose run --rm app alembic upgrade head
+docker compose up -d handspun-api
 ```
+
+This also creates or updates the database. The API listens on `http://localhost:8000`; set `HANDSPUN_API_PORT` in `.env` to use another port. Interactive documentation is at `/docs`, and the OpenAPI specification at `/openapi.json`. Stop it with `docker compose stop handspun-api`.
 
 `docker compose down -v` deletes the volume and every handspun project in it. Set `HANDSPUN_DATABASE_URL` to use another SQLite file.
 
@@ -207,6 +219,28 @@ A project belongs to a Ravelry username and has these fields:
 | `tools`, `skein_names` | Lists of text. |
 | `fiber_stash_id`, `stash_id` | IDs of the source fiber and the resulting yarn on Ravelry. |
 
+### Handspun API
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/people/{username}/handspun/list.json` | List, newest first (`page`, `page_size`: default 50, maximum 100) |
+| GET | `/people/{username}/handspun/{id}.json` | Detail |
+| POST | `/people/{username}/handspun/create.json` | Create |
+| POST | `/people/{username}/handspun/{id}.json` | Update |
+
+`{username}` must be `RAVELRY_USERNAME`. There is no route to delete a project.
+
+As in Ravelry's API, create and update take a JSON object in the `data` form field or as the request body. Fields you leave out stay unchanged, and `null` or an empty string clears an optional field:
+
+```bash
+curl -s "http://localhost:8000/people/$RAVELRY_USERNAME/handspun/create.json" \
+  --data-urlencode 'data={"name": "Sample spin", "wpi": 14, "started": "2026/12/01"}'
+```
+
+Answers contain `handspun_project`, or `handspun_projects` and a `paginator`. Dates are written `YYYY/MM/DD`. Failed requests return 400, 403 or 404 with a list of messages in `errors`.
+
+The API has no login. It is published only on this computer and rejects requests that come from other websites.
+
 ## Lint and test
 
 All linting and tests run inside Docker:
@@ -223,7 +257,7 @@ docker compose run --rm app pytest
 app/               Application package and CLI
 app/config/        Settings (pydantic-settings)
 app/ravelry/       Ravelry client, account, project, yarn stash and fiber stash services, input validation, interfaces and errors
-app/handspun/      Handspun projects: rules, database models, repository and migrations
+app/handspun/      Handspun projects: HTTP API, rules, database models, repository and migrations
 app/mcp/           MCP server, tool schemas, error mapping and tool handlers
 tests/             Unit tests
 docs/              Context, PR plan and manual test guides
@@ -238,6 +272,7 @@ docs/              Context, PR plan and manual test guides
 | Settings | pydantic-settings |
 | MCP | official Python SDK over stdio |
 | Local database | SQLite, SQLAlchemy 2.0, Alembic |
+| Local API | FastAPI, served by uvicorn |
 | Runtime | Docker |
 
 ## License
