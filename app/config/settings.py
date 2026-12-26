@@ -1,10 +1,24 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
+from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, ValidationError, field_validator
+from pydantic import AfterValidator, Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _validate_timezone(value: str) -> str:
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError(
+            f"RAVELRY_TIMEZONE {value!r} is not a valid IANA timezone name"
+        ) from exc
+    return value
+
+
+TimezoneName = Annotated[str, AfterValidator(_validate_timezone)]
 
 
 class Settings(BaseSettings):
@@ -28,18 +42,7 @@ class Settings(BaseSettings):
     ravelry_access_key: str = Field(min_length=1)
     ravelry_personal_key: str = Field(min_length=1)
     ravelry_username: str = Field(min_length=1)
-    ravelry_timezone: str = "UTC"
-
-    @field_validator("ravelry_timezone")
-    @classmethod
-    def _validate_timezone(cls, value: str) -> str:
-        try:
-            ZoneInfo(value)
-        except (ZoneInfoNotFoundError, ValueError) as exc:
-            raise ValueError(
-                f"RAVELRY_TIMEZONE {value!r} is not a valid IANA timezone name"
-            ) from exc
-        return value
+    ravelry_timezone: TimezoneName = "UTC"
 
 
 def load_settings(*, env_file: str | None = ".env") -> Settings:
