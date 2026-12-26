@@ -4,6 +4,11 @@ from enum import StrEnum
 
 from mcp.server.mcpserver.exceptions import ToolError
 
+from app.handspun.errors import (
+    HandspunError,
+    HandspunNotFound,
+    HandspunValidationError,
+)
 from app.ravelry.errors import (
     RavelryAccountMismatch,
     RavelryConnectionError,
@@ -34,8 +39,10 @@ class ToolErrorCode(StrEnum):
     RAVELRY_ERROR = "ravelry_error"
 
 
-def to_tool_error(error: RavelryError) -> ToolError:
-    """Map an expected Ravelry failure to a safe, client-visible MCP error."""
+def to_tool_error(error: RavelryError | HandspunError) -> ToolError:
+    """Map an expected failure to a safe, client-visible MCP error."""
+    if isinstance(error, HandspunError):
+        return _handspun_tool_error(error)
     if isinstance(error, RavelryAccountMismatch):
         code = ToolErrorCode.ACCOUNT_MISMATCH
         message = str(error)
@@ -76,3 +83,14 @@ def to_tool_error(error: RavelryError) -> ToolError:
         else:
             message = "Ravelry request failed."
     return ToolError(f"{code.value}: {message}")
+
+
+def _handspun_tool_error(error: HandspunError) -> ToolError:
+    """Map failures of the local handspun API, whose messages are already safe."""
+    if isinstance(error, HandspunValidationError):
+        code = ToolErrorCode.VALIDATION_FAILED
+    elif isinstance(error, HandspunNotFound):
+        code = ToolErrorCode.NOT_FOUND
+    else:
+        code = ToolErrorCode.SERVICE_UNAVAILABLE
+    return ToolError(f"{code.value}: {' '.join(str(arg) for arg in error.args)}")
