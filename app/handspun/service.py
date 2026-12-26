@@ -144,7 +144,7 @@ def _validate(changes: Mapping[str, Any]) -> dict[str, Any]:
         if values.get(field) is not None and type(values[field]) is not date:
             raise HandspunValidationError(f"{field} must be a date.")
     for field in _TEXT_FIELDS:
-        if values.get(field) is not None and not isinstance(values[field], str):
+        if values.get(field) is not None and not _is_text(values[field]):
             raise HandspunValidationError(f"{field} must be text.")
     for field in _LIST_FIELDS:
         if field in values:
@@ -183,6 +183,16 @@ def _is_integer(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _is_text(value: object) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        value.encode()
+    except UnicodeEncodeError:  # half of a surrogate pair, impossible to send back
+        return False
+    return True
+
+
 def _is_positive_number(value: object) -> bool:
     if isinstance(value, bool) or not isinstance(value, int | float):
         return False
@@ -203,7 +213,7 @@ def _validate_status(status_id: object) -> None:
 def _validate_texts(field: str, texts: object) -> list[str]:
     if texts is None:
         return []
-    if not isinstance(texts, list) or not all(isinstance(t, str) for t in texts):
+    if not isinstance(texts, list) or not all(_is_text(t) for t in texts):
         raise HandspunValidationError(f"{field} must be a list of texts.")
     cleaned = [text.strip() for text in texts]
     if not all(cleaned):

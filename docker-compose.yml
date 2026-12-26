@@ -1,13 +1,37 @@
+x-app: &app
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - .:/app
+    - handspun_data:/data
+  working_dir: /app
+
 services:
   app:
-    build: .
-    env_file:
-      - path: .env
-        required: false
-    volumes:
-      - .:/app
-      - handspun_data:/data
-    working_dir: /app
+    <<: *app
+
+  handspun-api:
+    <<: *app
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head &&
+        exec uvicorn app.handspun.api:create_app --factory --host 0.0.0.0 --port 8000
+    ports:
+      # Reachable only from this computer: the API has no login.
+      - "127.0.0.1:${HANDSPUN_API_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as r; r.urlopen('http://localhost:8000/openapi.json')"
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   handspun_data:
