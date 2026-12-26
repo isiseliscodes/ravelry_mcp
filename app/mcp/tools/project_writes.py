@@ -10,7 +10,7 @@ from pydantic import Field
 from app.config import Settings
 from app.mcp.errors import to_tool_error
 from app.mcp.schemas import ProjectDetailData, ToolSuccess
-from app.mcp.tools.projects import ProjectClientFactory, create_project_client
+from app.mcp.tools.clients import RavelryClientFactory, create_ravelry_client
 from app.ravelry.constants import MAX_PROJECT_PROGRESS, MIN_PROJECT_PROGRESS
 from app.ravelry.errors import RavelryError
 from app.ravelry.project_writes import (
@@ -47,7 +47,7 @@ def _build_service(
 
 def create_create_project_handler(
     settings: Settings,
-    client_factory: ProjectClientFactory = create_project_client,
+    client_factory: RavelryClientFactory = create_ravelry_client,
     reference_cache: TTLCache | None = None,
     clock: Callable[[], datetime] = utc_now,
 ) -> Callable[..., ToolSuccess[ProjectDetailData]]:
@@ -91,7 +91,7 @@ def create_create_project_handler(
 
 def create_update_project_handler(
     settings: Settings,
-    client_factory: ProjectClientFactory = create_project_client,
+    client_factory: RavelryClientFactory = create_ravelry_client,
     reference_cache: TTLCache | None = None,
     clock: Callable[[], datetime] = utc_now,
 ) -> Callable[..., ToolSuccess[ProjectDetailData]]:

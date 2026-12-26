@@ -6,7 +6,7 @@ becomes the 28th), so every value is checked before it is sent.
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import date
 from typing import Any
 
@@ -34,7 +34,7 @@ def find_reference_id(name: str, entries: Iterable[dict[str, Any]]) -> int | Non
 
 
 def resolve_reference_id(
-    value: object, entries: list[dict[str, Any]], label: str
+    value: object, entries: Sequence[dict[str, Any]], label: str
 ) -> int:
     """Resolve a reference name, permalink or numeric ID to a valid Ravelry ID."""
     valid_ids = {entry["id"] for entry in entries if "id" in entry}
@@ -119,14 +119,16 @@ def parse_stored_date(value: object) -> date | None:
         return None
 
 
-def validate_clear_fields(fields: Iterable[str]) -> frozenset[str]:
+def validate_clear_fields(
+    fields: Iterable[str], clearable: Sequence[str] = CLEARABLE_PROJECT_FIELDS
+) -> frozenset[str]:
     """Return the fields to clear, rejecting any that cannot be cleared."""
     requested = frozenset(fields)
-    unsupported = sorted(requested - set(CLEARABLE_PROJECT_FIELDS))
+    unsupported = sorted(requested - set(clearable))
     if unsupported:
         raise RavelryValidationError(
             f"Cannot clear {', '.join(unsupported)}. "
-            f"Clearable fields: {', '.join(CLEARABLE_PROJECT_FIELDS)}."
+            f"Clearable fields: {', '.join(clearable)}."
         )
     return requested
 

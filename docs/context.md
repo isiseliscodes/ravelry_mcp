@@ -70,6 +70,14 @@ Source: official documentation, https://www.ravelry.com/api (plain text version:
 
 Relevant Stash fields: `id`, `name`, `handspun` (boolean), `colorway_name`, `color_family_name`, `dye_lot`, `location`, `notes`, `packs`, `photos`, `stash_status`, `tag_names`, `yarn`, `personal_yarn_weight`, `created_at`, `updated_at`.
 
+Checked against the real API on 2026-12-26:
+
+- Every item of `list.json` includes `handspun` as a boolean, so no per-entry request is needed. There is no server-side filter for it.
+- The name, colorway and quantities of an entry are written through the nested `pack` object (`personal_name`, `colorway`, `skeins`, `skein_length` + `length_units`, `skein_weight` + `weight_units`). Updates are partial and edit the existing pack.
+- `tag_list` is separated by spaces and replaces all tags. Empty strings clear text fields.
+- `stash_status_id`: 1 In stash, 2 All used up, 3 will trade/sell, 4 gone/sold, 5 In progress (handspun only, not enforced by Ravelry). An unknown ID returns 400.
+- Each entry has two packs: the primary one (`primary_pack_id` null) and one for what remains.
+
 ### Fiber stash
 
 | Method | Route | Purpose |
@@ -152,7 +160,7 @@ curl -s -u "$RAVELRY_ACCESS_KEY:$RAVELRY_PERSONAL_KEY" "https://api.ravelry.com/
 
 ## Open items
 
-- [ ] Run the stash command and check whether the summary list includes the `handspun` field or each entry must be fetched.
+- [x] Check whether the stash summary list includes the `handspun` field: it does (see Yarn stash).
 - [ ] Write `docs/design.md`: add-on data model, proposed endpoints following Ravelry conventions, MCP tools.
 - [ ] Import the 21 existing handspun projects (the API does not expose them; method to be defined in PR 11).
 - [ ] Read Ravelry's Terms of Service.

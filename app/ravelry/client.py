@@ -24,8 +24,10 @@ from app.ravelry.errors import (
     RavelryResponseError,
     RavelryUnauthorized,
     RavelryUnavailable,
+    RavelryUnconfirmedRequest,
     RavelryUnexpectedStatus,
 )
+from app.ravelry.responses import paginator_count
 
 ERROR_TYPES: dict[int, type[RavelryRequestError]] = {
     400: RavelryBadRequest,
@@ -100,8 +102,12 @@ class HttpRavelryClient:
         self._validate_path(path)
         try:
             response = self._http.post(path, data=data)
-        except httpx.RequestError as exc:
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
             raise RavelryConnectionError(
+                f"Ravelry request failed ({type(exc).__name__})"
+            ) from exc
+        except httpx.RequestError as exc:
+            raise RavelryUnconfirmedRequest(
                 f"Ravelry request failed ({type(exc).__name__})"
             ) from exc
         return self._decode(response)
@@ -123,7 +129,11 @@ class HttpRavelryClient:
         params: Mapping[str, Any] | None = None,
         page_size: int = DEFAULT_PAGE_SIZE,
     ) -> Iterator[dict[str, Any]]:
-        """Yield collection items until the API returns a partial page."""
+        """Yield the items of every page.
+
+        Follows the paginator when there is one, so a page size that Ravelry
+        caps does not end the listing early; otherwise stops at a partial page.
+        """
         if page_size < 1:
             raise ValueError("page_size must be at least 1")
         page = 1
@@ -145,7 +155,11 @@ class HttpRavelryClient:
                     f"Expected a list of objects in response field {collection_key!r}"
                 )
             yield from items
-            if len(items) < page_size:
+            page_count = paginator_count(payload, "page_count")
+            is_last_page = (
+                len(items) < page_size if page_count is None else page >= page_count
+            )
+            if is_last_page or not items:
                 break
             page += 1
 

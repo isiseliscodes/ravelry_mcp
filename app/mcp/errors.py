@@ -15,6 +15,7 @@ from app.ravelry.errors import (
     RavelrySavedDifferently,
     RavelryUnauthorized,
     RavelryUnavailable,
+    RavelryUnconfirmedRequest,
     RavelryValidationError,
 )
 
@@ -59,6 +60,12 @@ def to_tool_error(error: RavelryError) -> ToolError:
     elif isinstance(error, RavelryResponseError):
         code = ToolErrorCode.INVALID_RESPONSE
         message = "Ravelry returned a response in an unexpected format."
+    elif isinstance(error, RavelryUnconfirmedRequest):
+        code = ToolErrorCode.SERVICE_UNAVAILABLE
+        message = (
+            "Ravelry did not answer, so a change may or may not have been saved. "
+            "Check it on ravelry.com before trying again."
+        )
     elif isinstance(error, (RavelryConnectionError, RavelryUnavailable)):
         code = ToolErrorCode.SERVICE_UNAVAILABLE
         message = "Ravelry is temporarily unavailable or could not be reached."

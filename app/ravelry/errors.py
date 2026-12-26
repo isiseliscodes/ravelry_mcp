@@ -17,6 +17,10 @@ class RavelryConnectionError(RavelryRequestError):
     """The API could not be reached or the request timed out."""
 
 
+class RavelryUnconfirmedRequest(RavelryConnectionError):
+    """A POST was sent but no answer arrived, so it may have been processed."""
+
+
 class RavelryBadRequest(RavelryRequestError):
     """Ravelry rejected the request (400)."""
 

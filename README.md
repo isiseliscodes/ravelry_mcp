@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 5)
+## Current status (PR 6)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`.
 
 ## Requirements
 
@@ -146,6 +146,26 @@ Ravelry itself validates almost nothing. An unknown craft or status ID blanks th
 
 `create_project` is not idempotent: calling it twice creates two projects. Errors are never retried automatically for writes.
 
+### Yarn stash
+
+`list_stash` returns one page (`page`, `page_size` as in `list_projects`) with the entries under `stash`. Set `handspun` to `true` or `false` to filter. Ravelry cannot filter by that field, so a filtered call reads the whole stash, one request per 100 entries, and `total` and `page_count` then count only the matches. `get_stash` returns one entry of the configured account by `stash_id`.
+
+`create_stash` and `update_stash` take these fields:
+
+| Field | Notes |
+|---|---|
+| `name` or `yarn_id` | One of them is required to create, never both. `yarn_id` links a yarn from Ravelry's database, which then provides the name. |
+| `handspun` | `true` for handspun yarn. Defaults to `false` when creating. |
+| `status` | `In stash` (1), `All used up` (2), `Will trade/sell` (3), `Gone/sold` (4) or, for handspun only, `In progress` (5). Name or ID. |
+| `colorway`, `dye_lot`, `location`, `notes` | Free text. |
+| `tags` | A list. Tags cannot contain spaces or commas. An update replaces the whole list. |
+| `skeins` | Number of skeins. |
+| `yards_per_skein` or `meters_per_skein` | Length of one skein. |
+| `grams_per_skein` or `ounces_per_skein` | Weight of one skein. |
+| `clear_fields` | `update_stash` only: any of `colorway`, `dye_lot`, `location`, `notes`, `tags`. |
+
+Fields you leave out stay unchanged. Renaming an entry also changes its address on ravelry.com. As with projects, input is checked before it is sent, the saved entry is compared with the request (`write_mismatch`), nothing is ever deleted, and `create_stash` is not idempotent.
+
 ## Lint and test
 
 All linting and tests run inside Docker:
@@ -161,7 +181,7 @@ docker compose run --rm app pytest
 ```
 app/               Application package and CLI
 app/config/        Settings (pydantic-settings)
-app/ravelry/       Ravelry client, account, project read and write services, input validation, interfaces and errors
+app/ravelry/       Ravelry client, account, project and yarn stash services, input validation, interfaces and errors
 app/mcp/           MCP server, tool schemas, error mapping and tool handlers
 tests/             Unit tests
 docs/              Context, PR plan and manual test guides

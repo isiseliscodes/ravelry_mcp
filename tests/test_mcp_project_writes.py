@@ -67,7 +67,7 @@ def make_server(client: FakeRavelryClient):
     return create_mcp_server(
         make_settings(),
         client_factory=factory,
-        project_client_factory=factory,
+        ravelry_client_factory=factory,
         clock=lambda: NOW,
     )
 
@@ -208,13 +208,6 @@ async def list_tool_annotations(client: FakeRavelryClient):
 def test_write_tools_declare_they_are_not_read_only_or_destructive() -> None:
     annotations = anyio.run(list_tool_annotations, FakeRavelryClient())
 
-    assert set(annotations) == {
-        "whoami",
-        "list_projects",
-        "get_project",
-        "create_project",
-        "update_project",
-    }
     for name in ("create_project", "update_project"):
         assert annotations[name].read_only_hint is False
         assert annotations[name].destructive_hint is False

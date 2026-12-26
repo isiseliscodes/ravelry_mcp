@@ -54,9 +54,19 @@ def test_whoami_is_registered_and_returns_shared_success_envelope() -> None:
         "get_project",
         "create_project",
         "update_project",
+        "list_stash",
+        "get_stash",
+        "create_stash",
+        "update_stash",
     }
     read_only = {t.name for t in tools.tools if t.annotations.read_only_hint}
-    assert read_only == {"whoami", "list_projects", "get_project"}
+    assert read_only == {
+        "whoami",
+        "list_projects",
+        "get_project",
+        "list_stash",
+        "get_stash",
+    }
     assert result.is_error is False
     assert result.structured_content == {
         "status": "success",

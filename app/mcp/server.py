@@ -6,15 +6,19 @@ from datetime import datetime
 from mcp.types import ToolAnnotations
 
 from app.config import Settings
+from app.mcp.tools.clients import RavelryClientFactory, create_ravelry_client
 from app.mcp.tools.project_writes import (
     create_create_project_handler,
     create_update_project_handler,
 )
 from app.mcp.tools.projects import (
-    ProjectClientFactory,
     create_get_project_handler,
     create_list_projects_handler,
-    create_project_client,
+)
+from app.mcp.tools.stash import create_get_stash_handler, create_list_stash_handler
+from app.mcp.tools.stash_writes import (
+    create_create_stash_handler,
+    create_update_stash_handler,
 )
 from app.mcp.tools.whoami import ClientFactory, create_whoami_handler
 from app.ravelry.constants import PROJECT_REFERENCE_DATA_TTL_SECONDS
@@ -27,7 +31,7 @@ def create_mcp_server(
     settings: Settings,
     *,
     client_factory: ClientFactory | None = None,
-    project_client_factory: ProjectClientFactory | None = None,
+    ravelry_client_factory: RavelryClientFactory | None = None,
     clock: Callable[[], datetime] = utc_now,
 ) -> MCPServer:
     """Create the MCP server and register its supported tools."""
@@ -40,7 +44,7 @@ def create_mcp_server(
         title="Verify Ravelry account",
         annotations=ToolAnnotations(read_only_hint=True),
     )(handler)
-    project_factory = project_client_factory or create_project_client
+    ravelry_factory = ravelry_client_factory or create_ravelry_client
     reference_cache = TTLCache(PROJECT_REFERENCE_DATA_TTL_SECONDS)
     server.tool(
         title="List knitting projects",
@@ -48,7 +52,7 @@ def create_mcp_server(
     )(
         create_list_projects_handler(
             settings,
-            project_factory,
+            ravelry_factory,
             reference_cache,
         )
     )
@@ -58,7 +62,7 @@ def create_mcp_server(
     )(
         create_get_project_handler(
             settings,
-            project_factory,
+            ravelry_factory,
             reference_cache,
         )
     )
@@ -67,11 +71,37 @@ def create_mcp_server(
         annotations=ToolAnnotations(
             read_only_hint=False, destructive_hint=False, idempotent_hint=False
         ),
-    )(create_create_project_handler(settings, project_factory, reference_cache, clock))
+    )(create_create_project_handler(settings, ravelry_factory, reference_cache, clock))
     server.tool(
         title="Update knitting project",
         annotations=ToolAnnotations(
             read_only_hint=False, destructive_hint=False, idempotent_hint=True
         ),
-    )(create_update_project_handler(settings, project_factory, reference_cache, clock))
+    )(create_update_project_handler(settings, ravelry_factory, reference_cache, clock))
+    _register_stash_tools(server, settings, ravelry_factory)
     return server
+
+
+def _register_stash_tools(
+    server: MCPServer, settings: Settings, client_factory: RavelryClientFactory
+) -> None:
+    server.tool(
+        title="List yarn stash",
+        annotations=ToolAnnotations(read_only_hint=True),
+    )(create_list_stash_handler(settings, client_factory))
+    server.tool(
+        title="Get yarn stash entry",
+        annotations=ToolAnnotations(read_only_hint=True),
+    )(create_get_stash_handler(settings, client_factory))
+    server.tool(
+        title="Create yarn stash entry",
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=False
+        ),
+    )(create_create_stash_handler(settings, client_factory))
+    server.tool(
+        title="Update yarn stash entry",
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=True
+        ),
+    )(create_update_stash_handler(settings, client_factory))
