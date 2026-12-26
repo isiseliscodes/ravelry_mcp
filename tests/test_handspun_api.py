@@ -71,6 +71,7 @@ def test_create_returns_the_project_in_ravelry_style(api) -> None:
         "skein_names": ["One"],
         "fiber_stash_id": 11,
         "stash_id": None,
+        "permalink": None,
         "created_at": "2026/12/15 23:30:00 +0000",
         "updated_at": "2026/12/15 23:30:00 +0000",
         "user": {"username": "Sample-Account"},

@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 10)
+## Current status (PR 11)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them. PR 10 adds their MCP tools: `list_handspun`, `get_handspun`, `create_handspun`, `update_handspun_progress` and `finish_handspun`.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them. PR 10 adds their MCP tools: `list_handspun`, `get_handspun`, `create_handspun`, `update_handspun_progress` and `finish_handspun`. PR 11 adds the import of existing handspun projects from a CSV file.
 
 ## Requirements
 
@@ -218,6 +218,7 @@ A project belongs to a Ravelry username and has these fields:
 | `plies` | Number of plies. |
 | `tools`, `skein_names` | Lists of text. |
 | `fiber_stash_id`, `stash_id` | IDs of the source fiber and the resulting yarn on Ravelry. |
+| `permalink` | Last part of the project's address on ravelry.com. Read-only, and only set for imported projects. |
 
 ### Handspun tools
 
@@ -228,12 +229,44 @@ The API must be running. If it is not, the tools answer `service_unavailable` wi
 | `list_handspun` | One page of projects, newest first (`page`, `page_size`). |
 | `get_handspun` | One project by `project_id`. |
 | `create_handspun` | Starts a project. `fiber_stash_id` is optional and must exist in the fiber stash on Ravelry. Calling it twice creates two projects. |
-| `update_handspun_progress` | Changes the given fields. It cannot set the status to Finished. |
+| `update_handspun_progress` | Changes the given fields. `fiber_stash_id` and `stash_id` must exist on Ravelry. It cannot set the status to Finished. |
 | `finish_handspun` | Finishes the project and adds its yarn to the Ravelry yarn stash with `handspun: true`. |
 
 `finish_handspun` takes `completed` and the details of the yarn: `yarn_name` (default: the project name), `colorway`, `location`, `notes`, `tags`, `skeins`, and the length and weight of one skein, as in `create_stash`. It stores the ID of the new entry in the project.
 
 It is safe to repeat. The entry gets a tag such as `handspun-3-20261215120000`, which identifies the project, so a retry after an error finds the entry instead of adding a second one. Keep that tag until the project shows a `stash_id`. An entry that already exists is not changed; use `update_stash` for that.
+
+### Importing existing projects
+
+Ravelry's API does not expose the handspun projects already on the website, so they are copied by hand into a CSV file and imported. Copy the template into `data/`, which Git ignores:
+
+```bash
+mkdir -p data
+cp docs/handspun-import-template.csv data/handspun.csv
+```
+
+Open it in a spreadsheet, replace the sample rows with one row per project, and save it as CSV (UTF-8). Keep the header.
+
+| Column | Notes |
+|---|---|
+| `permalink` | Required. The project's address on ravelry.com, or only its last part. It identifies the project. |
+| `name` | Required. |
+| `status` | `In progress` (default), `Finished`, `Hibernating` or `Frogged`. |
+| `progress` | Default: 100 if the status is Finished, otherwise 0. |
+| `started`, `completed` | `YYYY-MM-DD`. Format these columns as text so the spreadsheet does not rewrite the dates. A blank `completed` stays blank. |
+| `grist` | Yards per pound, with a point for decimals. |
+| `tools`, `skein_names` | Separate several with a vertical bar: `Wheel \| Niddy noddy`. |
+| `fiber_stash_id`, `stash_id` | Optional IDs from `list_fiber` and `list_stash`. They must exist on Ravelry. |
+| `notes`, `wpi`, `twist_direction`, `plies` | As in the table above. |
+
+Check the file, then import it:
+
+```bash
+docker compose run --rm app python -m app import-handspun data/handspun.csv --dry-run
+docker compose run --rm app python -m app import-handspun data/handspun.csv
+```
+
+If any row has an error, all errors are listed by row and nothing is imported. Repeating the import adds only the projects that are missing; it never changes or duplicates the ones already imported. Correct those with `update_handspun_progress`. If their yarn is already in your stash, link it with `stash_id` there before using `finish_handspun`, which otherwise adds a new entry. `list_handspun` shows the last row first.
 
 ### Handspun API
 

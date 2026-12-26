@@ -56,7 +56,7 @@ class HandspunWorkflow:
 
     def create_project(self, fields: Mapping[str, Any]) -> dict[str, Any]:
         """Create a project after checking that its source fiber exists."""
-        self._check_fiber(fields)
+        self._check_links(fields)
         return self._handspun.create_project(fields)
 
     def update_project(
@@ -68,7 +68,7 @@ class HandspunWorkflow:
                 "Use finish_handspun to finish a project: it also adds the skein "
                 "to the yarn stash."
             )
-        self._check_fiber(fields)
+        self._check_links(fields)
         return self._handspun.update_project(project_id, fields)
 
     def finish_project(
@@ -111,16 +111,20 @@ class HandspunWorkflow:
                 project = self._link_skein(project_id, stash["id"])
             return FinishedProject(project, stash, stash_created=existing is None)
 
-    def _check_fiber(self, fields: Mapping[str, Any]) -> None:
-        fiber_id = fields.get("fiber_stash_id")
-        if fiber_id is None:
-            return
-        try:
-            self._fiber.get_fiber(fiber_id)
-        except RavelryNotFound as exc:
-            raise HandspunValidationError(
-                f"Fiber {fiber_id} is not in the fiber stash on Ravelry."
-            ) from exc
+    def _check_links(self, fields: Mapping[str, Any]) -> None:
+        for field, stash, get_entry in (
+            ("fiber_stash_id", "fiber stash", self._fiber.get_fiber),
+            ("stash_id", "yarn stash", self._stash.get_stash),
+        ):
+            entry_id = fields.get(field)
+            if entry_id is None:
+                continue
+            try:
+                get_entry(entry_id)
+            except RavelryNotFound as exc:
+                raise HandspunValidationError(
+                    f"{field} {entry_id} is not in the {stash} on Ravelry."
+                ) from exc
 
     def _link_skein(self, project_id: int, stash_id: int) -> dict[str, Any]:
         return self._handspun.update_project(project_id, {"stash_id": stash_id})

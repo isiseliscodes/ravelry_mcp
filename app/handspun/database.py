@@ -1,9 +1,14 @@
 """Database engine and session setup."""
 
+from pathlib import Path
 from typing import Any
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import Connection, Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
+
+_ALEMBIC_CONFIG = Path(__file__).parents[2] / "alembic.ini"
 
 
 def create_database_engine(url: str) -> Engine:
@@ -25,6 +30,11 @@ def create_database_engine(url: str) -> Engine:
         connection.exec_driver_sql("BEGIN IMMEDIATE")
 
     return engine
+
+
+def upgrade_database() -> None:
+    """Create or update the tables of the configured database."""
+    command.upgrade(Config(_ALEMBIC_CONFIG), "head")
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

@@ -13,7 +13,7 @@ from app.handspun.constants import (
     MAX_PAGE_SIZE,
     MAX_PROGRESS,
     MIN_PROGRESS,
-    PROJECT_STATUSES,
+    STATUS_ENTRIES,
 )
 from app.handspun.errors import HandspunError
 from app.handspun.workflow import HandspunWorkflow
@@ -52,7 +52,6 @@ ClearableHandspunField = Literal[
     "fiber_stash_id",
     "stash_id",
 ]
-_STATUS_ENTRIES = [{"id": id_, "name": name} for id_, name in PROJECT_STATUSES.items()]
 DEFAULT_TOOL_PAGE_SIZE = 20
 
 
@@ -83,7 +82,7 @@ def _given(**fields: Any) -> dict[str, Any]:
         )
     if "status" in given:
         given["project_status_id"] = resolve_reference_id(
-            given.pop("status"), _STATUS_ENTRIES, "status"
+            given.pop("status"), STATUS_ENTRIES, "status"
         )
     return given
 
@@ -221,6 +220,7 @@ def create_update_handspun_handler(
         status: int | str | None = None,
         name: str | None = None,
         fiber_stash_id: PositiveInteger | None = None,
+        stash_id: PositiveInteger | None = None,
         started: str | None = None,
         completed: str | None = None,
         notes: str | None = None,
@@ -236,7 +236,8 @@ def create_update_handspun_handler(
 
         status is In progress (1), Hibernating (3) or Frogged (4). To finish a
         project use finish_handspun. tools and skein_names replace the whole
-        list. To empty a field, list it in clear_fields.
+        list. stash_id links yarn that is already in the yarn stash. To empty a
+        field, list it in clear_fields.
         """
         with _tool_errors():
             fields = _given(
@@ -244,6 +245,7 @@ def create_update_handspun_handler(
                 status=status,
                 name=name,
                 fiber_stash_id=fiber_stash_id,
+                stash_id=stash_id,
                 started=started,
                 completed=completed,
                 notes=notes,

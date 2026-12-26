@@ -322,7 +322,11 @@ def test_a_deleted_skein_is_reported_and_can_be_replaced(tools) -> None:
 @pytest.mark.parametrize(
     ("tool", "arguments", "message"),
     [
-        ("create_handspun", {"name": "x", "fiber_stash_id": 8}, "Fiber 8 is not"),
+        (
+            "create_handspun",
+            {"name": "x", "fiber_stash_id": 8},
+            "fiber_stash_id 8 is not",
+        ),
         ("create_handspun", {"name": " "}, "Blank text"),
         ("create_handspun", {"name": "x", "started": "soon"}, "YYYY-MM-DD"),
         ("create_handspun", {"name": "x", "wpi": 0}, "wpi"),
@@ -331,7 +335,7 @@ def test_a_deleted_skein_is_reported_and_can_be_replaced(tools) -> None:
         (
             "update_handspun_progress",
             {"project_id": 1, "fiber_stash_id": 8},
-            "Fiber 8 is not",
+            "fiber_stash_id 8 is not",
         ),
         (
             "update_handspun_progress",
@@ -370,6 +374,20 @@ def test_errors_are_explained_and_nothing_is_saved(
         before["handspun_project"]
     ]
     assert tools.ravelry.stash == {}
+
+
+def test_yarn_that_already_exists_can_be_linked(tools) -> None:
+    tools.run("create_handspun", name="Imported spin")
+    tools.ravelry.stash[42] = {"id": 42, "tag_names": [], "user": USER}
+
+    assert "stash_id 43 is not in the yarn stash" in tools.fail(
+        "update_handspun_progress", project_id=1, stash_id=43
+    )
+    tools.run("update_handspun_progress", project_id=1, stash_id=42)
+    finished = tools.run("finish_handspun", project_id=1)
+
+    assert (finished["stash"]["id"], finished["stash_created"]) == (42, False)
+    assert list(tools.ravelry.stash) == [42]
 
 
 def test_status_changes_and_clearing(tools) -> None:
