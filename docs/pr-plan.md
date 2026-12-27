@@ -232,6 +232,18 @@ PRs 4, 6 and 7 are independent of each other. The add-on branch (8 and 9) can be
 
 **Done when:** the link of a project opens its page on Ravelry, also after a rename there.
 
+## PR 14: Link projects to patterns
+
+**Goal:** link a project to its pattern on Ravelry without opening a browser.
+
+**Includes:**
+- A read-only `search_patterns` tool.
+- A `pattern_id` field in `create_project` and `update_project`, checked before writing and compared with the saved project.
+
+**Excludes:** unlinking a pattern, patterns that are not on Ravelry, and needle sizes.
+
+**Done when:** a project created from MCP shows its pattern on ravelry.com.
+
 ---
 
 ## Out of the MVP

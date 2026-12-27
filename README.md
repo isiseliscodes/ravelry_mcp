@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 13)
+## Current status (PR 14)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them. PR 10 adds their MCP tools: `list_handspun`, `get_handspun`, `create_handspun`, `update_handspun_progress` and `finish_handspun`. PR 11 adds the import of existing handspun projects from a CSV file. PR 12 adds a page that shows the handspun projects and a mark for the ones synchronized with Ravelry. PR 13 stores the ID of each handspun project on Ravelry.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them. PR 10 adds their MCP tools: `list_handspun`, `get_handspun`, `create_handspun`, `update_handspun_progress` and `finish_handspun`. PR 11 adds the import of existing handspun projects from a CSV file. PR 12 adds a page that shows the handspun projects and a mark for the ones synchronized with Ravelry. PR 13 stores the ID of each handspun project on Ravelry. PR 14 adds `search_patterns` and links projects to patterns.
 
 ## Requirements
 
@@ -148,13 +148,18 @@ Pass an ID from that result to `get_project` as `project_id` to retrieve its ful
 | `progress` | Whole number from 0 to 100. Use `0` to restart a project. |
 | `started`, `completed` | A real calendar date, `YYYY-MM-DD` or `YYYY/MM/DD`. |
 | `notes` | Free text. |
-| `clear_fields` | `update_project` only: any of `started`, `completed`, `notes`. Status, craft, name and progress cannot be cleared. |
+| `pattern_id` | Links a pattern from Ravelry's database, replacing any other. It must exist there; find it with `search_patterns`. |
+| `clear_fields` | `update_project` only: any of `started`, `completed`, `notes`. Status, craft, name, progress and the pattern cannot be cleared. |
 
 Fields you leave out stay unchanged. Setting the status to Finished without a completed date fills in today's date in `RAVELRY_TIMEZONE`, unless the project already has one or you clear it in the same call. `update_project` first checks that the project belongs to the configured account.
 
 Ravelry itself validates almost nothing. An unknown craft or status ID blanks the field, progress above 100 is stored as 127, and `2026-02-30` is stored as 28 February, all while reporting success. So every value is checked before it is sent, and the saved result is compared with what was requested. A mismatch is reported as `write_mismatch`. Bad input is reported as `validation_failed` with the valid options.
 
 `create_project` is not idempotent: calling it twice creates two projects. Errors are never retried automatically for writes.
+
+### Patterns
+
+`search_patterns` searches all of Ravelry's patterns by text (`query`), for example a name and its designer. It returns one page (`page`, and `page_size`, default `10`, maximum `100`) with the results under `patterns`. The `id` of a result is the `pattern_id` for `create_project` and `update_project`. Names repeat, so check the designer (`pattern_author`) or the `permalink`, the last part of the pattern's address on ravelry.com. It is read-only.
 
 ### Yarn stash
 
