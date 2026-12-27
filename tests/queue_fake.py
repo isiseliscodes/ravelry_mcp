@@ -60,4 +60,6 @@ class FakeQueueClient:
         for field in ("start_on", "finish_by"):
             if entry.get(field):
                 entry[field] = entry[field].replace("-", "/")
+        if entry.get("start_on"):  # Ravelry returns only this one with a time
+            entry["start_on"] = f"{entry['start_on'][:10]} 00:00:00 -0500"
         return {"queued_project": self._view(entry)}

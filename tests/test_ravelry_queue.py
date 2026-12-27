@@ -181,7 +181,7 @@ def test_update_checks_new_dates_against_the_saved_ones() -> None:
     assert client.writes == []
 
     writer.update(101, QueueDetails(start_on="2026-12-02"), ["finish_by"])
-    assert client.entries[0]["start_on"] == "2026/12/02"
+    assert client.entries[0]["start_on"] == "2026/12/02 00:00:00 -0500"
 
 
 @pytest.mark.parametrize(
