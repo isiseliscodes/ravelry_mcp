@@ -30,6 +30,12 @@ from app.mcp.tools.projects import (
     create_get_project_handler,
     create_list_projects_handler,
 )
+from app.mcp.tools.queue import create_list_queue_handler
+from app.mcp.tools.queue_writes import (
+    create_add_to_queue_handler,
+    create_move_in_queue_handler,
+    create_update_queue_entry_handler,
+)
 from app.mcp.tools.stash import create_get_stash_handler, create_list_stash_handler
 from app.mcp.tools.stash_writes import (
     create_create_stash_handler,
@@ -100,6 +106,7 @@ def create_mcp_server(
     )(create_search_patterns_handler(settings, ravelry_factory))
     _register_stash_tools(server, settings, ravelry_factory)
     _register_fiber_tools(server, settings, ravelry_factory)
+    _register_queue_tools(server, settings, ravelry_factory)
     _register_handspun_tools(server, settings, handspun_client_factory, ravelry_factory)
     return server
 
@@ -152,6 +159,33 @@ def _register_fiber_tools(
             read_only_hint=False, destructive_hint=False, idempotent_hint=True
         ),
     )(create_update_fiber_handler(settings, client_factory))
+
+
+def _register_queue_tools(
+    server: MCPServer, settings: Settings, client_factory: RavelryClientFactory
+) -> None:
+    server.tool(
+        title="List pattern queue",
+        annotations=ToolAnnotations(read_only_hint=True),
+    )(create_list_queue_handler(settings, client_factory))
+    server.tool(
+        title="Add pattern to queue",
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=False
+        ),
+    )(create_add_to_queue_handler(settings, client_factory))
+    server.tool(
+        title="Move queue entry",
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=True
+        ),
+    )(create_move_in_queue_handler(settings, client_factory))
+    server.tool(
+        title="Update queue entry",
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=True
+        ),
+    )(create_update_queue_entry_handler(settings, client_factory))
 
 
 def _register_handspun_tools(

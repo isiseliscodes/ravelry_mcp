@@ -63,6 +63,24 @@ Source: official documentation, https://www.ravelry.com/api (plain text version:
 
 A project is linked to a pattern with the `pattern_id` field of its create and update requests.
 
+### Queue
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/people/{username}/queue/list.json` | List (paginated; optional `pattern_id` filter) |
+| GET | `/people/{username}/queue/{id}.json` | Detail |
+| POST | `/people/{username}/queue/create.json` | Add a pattern (`pattern_id`, optional `sort_order`) |
+| POST | `/people/{username}/queue/{id}/update.json` | Update |
+| POST | `/people/{username}/queue/{id}/reposition.json` | Move (`insert_at`, from 1) |
+| DELETE | `/people/{username}/queue/{id}.json` | Remove (permanent, not used) |
+
+Read checked against the real API on 2026-12-27:
+
+- The list is ordered by `position_in_queue`, which starts at 1, has no gaps and equals `sort_order`.
+- The detail has a `user_id` but no username, so ownership is checked against the account's own list.
+- `/people/{username}/queue/order.json` returns 500.
+- Neither the list nor the detail returns tags.
+
 ### Yarn stash
 
 | Method | Route | Purpose |

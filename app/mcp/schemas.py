@@ -76,6 +76,22 @@ class FiberDetailData(BaseModel):
     fiber_stash: dict[str, Any]
 
 
+class QueuePageData(BaseModel):
+    """One page of queue entries returned by the list_queue tool."""
+
+    page: int
+    page_size: int
+    total: int | None = None
+    page_count: int | None = None
+    queued_projects: list[dict[str, Any]]
+
+
+class QueueEntryData(BaseModel):
+    """Queue entry returned by the add, move and update queue tools."""
+
+    queued_project: dict[str, Any]
+
+
 class HandspunPageData(BaseModel):
     """One page of handspun projects returned by the list_handspun tool."""
 

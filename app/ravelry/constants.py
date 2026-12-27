@@ -30,4 +30,6 @@ STASH_STATUSES = (
 )
 HANDSPUN_ONLY_STASH_STATUS_ID = 5
 CLEARABLE_STASH_FIELDS = ("colorway", "dye_lot", "location", "notes", "tags")
+CLEARABLE_QUEUE_FIELDS = ("notes", "make_for", "start_on", "finish_by")
+MAX_MAKE_FOR_LENGTH = 128
 CLEARABLE_FIBER_FIELDS = ("fiber_company_name", "colorway", "location", "notes")
