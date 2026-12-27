@@ -63,6 +63,10 @@ def test_whoami_is_registered_and_returns_shared_success_envelope() -> None:
         "get_fiber",
         "create_fiber",
         "update_fiber",
+        "list_queue",
+        "add_to_queue",
+        "move_in_queue",
+        "update_queue_entry",
         "list_handspun",
         "get_handspun",
         "create_handspun",
@@ -79,6 +83,7 @@ def test_whoami_is_registered_and_returns_shared_success_envelope() -> None:
         "get_stash",
         "list_fiber",
         "get_fiber",
+        "list_queue",
         "list_handspun",
         "get_handspun",
     }

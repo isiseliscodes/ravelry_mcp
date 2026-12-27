@@ -244,6 +244,19 @@ PRs 4, 6 and 7 are independent of each other. The add-on branch (8 and 9) can be
 
 **Done when:** a project created from MCP shows its pattern on ravelry.com.
 
+## PR 15: Pattern queue
+
+**Goal:** manage the Ravelry queue from MCP.
+
+**Includes:**
+- MCP tools: `list_queue`, `add_to_queue`, `move_in_queue` and `update_queue_entry` (notes, who it is for, dates).
+- A pattern that is already in the queue is not added again.
+- Asking to delete a pattern from the queue moves it to the end.
+
+**Excludes:** removing entries, tags, and linking stash yarn to an entry.
+
+**Done when:** a pattern is added, moved to the top and back to the end from MCP, and the others keep their order on ravelry.com.
+
 ---
 
 ## Out of the MVP

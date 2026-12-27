@@ -63,6 +63,27 @@ Source: official documentation, https://www.ravelry.com/api (plain text version:
 
 A project is linked to a pattern with the `pattern_id` field of its create and update requests.
 
+### Queue
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/people/{username}/queue/list.json` | List (paginated; optional `pattern_id` filter) |
+| GET | `/people/{username}/queue/{id}.json` | Detail |
+| POST | `/people/{username}/queue/create.json` | Add a pattern (`pattern_id`, optional `sort_order`) |
+| POST | `/people/{username}/queue/{id}/update.json` | Update |
+| POST | `/people/{username}/queue/{id}/reposition.json` | Move (`insert_at`, from 1) |
+| DELETE | `/people/{username}/queue/{id}.json` | Remove (permanent, not used) |
+
+Checked against the real API on 2026-12-27:
+
+- The list is ordered by `position_in_queue`, which starts at 1, has no gaps and equals `sort_order`.
+- The detail has a `user_id` but no username, so ownership is checked against the account's own list.
+- `/people/{username}/queue/order.json` returns 500.
+- Neither the list nor the detail returns tags.
+- `create` and `update` take a `data` payload; `reposition` takes `insert_at` as a plain form field. The other entries keep their order.
+- Dates are accepted as `YYYY-MM-DD`. `finish_by` is returned as `2028/02/29`, but `start_on` with a time and offset: `2028/02/01 00:00:00 -0500`.
+- An empty string clears the notes, `make_for` and both dates.
+
 ### Yarn stash
 
 | Method | Route | Purpose |
