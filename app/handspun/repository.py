@@ -1,15 +1,17 @@
 """Persistence of handspun projects behind a small interface."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import fields
 from typing import Any, Protocol
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.handspun.constants import MAX_INTEGER
 from app.handspun.domain import HandspunPage, HandspunProject
-from app.handspun.errors import HandspunNotFound
+from app.handspun.errors import HandspunNotFound, HandspunValidationError
 from app.handspun.models import HandspunProjectRow
 
 DecideChanges = Callable[[HandspunProject], Mapping[str, Any]]
@@ -42,7 +44,7 @@ class SqlAlchemyHandspunRepository:
 
     def add(self, values: Mapping[str, Any]) -> HandspunProject:
         """Insert a project and return it with its new ID."""
-        with self._sessions.begin() as session:
+        with _explain_conflicts(), self._sessions.begin() as session:
             row = HandspunProjectRow(**values)
             session.add(row)
             session.flush()
@@ -94,12 +96,24 @@ class SqlAlchemyHandspunRepository:
         Reading, deciding and writing happen in one transaction, and an error
         raised by decide leaves the project unchanged.
         """
-        with self._sessions.begin() as session:
+        with _explain_conflicts(), self._sessions.begin() as session:
             row = _find(session, username, project_id)
             for column, value in decide(_to_domain(row)).items():
                 setattr(row, column, value)
             session.flush()
             return _to_domain(row)
+
+
+@contextmanager
+def _explain_conflicts() -> Iterator[None]:
+    try:
+        yield
+    except IntegrityError as exc:
+        if "handspun_projects.ravelry_id" not in str(exc.orig):
+            raise
+        raise HandspunValidationError(
+            "Another project already has that ravelry_id."
+        ) from exc
 
 
 def _find(session: Session, username: str, project_id: int) -> HandspunProjectRow:

@@ -38,13 +38,22 @@ _DEFAULTS: dict[str, Any] = {
     "skein_names": [],
     "fiber_stash_id": None,
     "stash_id": None,
+    "ravelry_id": None,
 }
 EDITABLE_FIELDS = frozenset({"name", "synchronized", *_DEFAULTS})
 _REQUIRED_FIELDS = ("name", "project_status_id", "progress", "synchronized")
 _DATE_FIELDS = ("started", "completed")
 _TEXT_FIELDS = ("name", "notes")
 _LIST_FIELDS = ("tools", "skein_names")
-_POSITIVE_INTEGER_FIELDS = ("wpi", "plies", "fiber_stash_id", "stash_id")
+_POSITIVE_INTEGER_FIELDS = (
+    "wpi",
+    "plies",
+    "fiber_stash_id",
+    "stash_id",
+    "ravelry_id",
+)
+# These say where the project is on Ravelry and how it compares, not what it is.
+_SYNC_FIELDS = frozenset({"ravelry_id", "synchronized"})
 
 
 def utc_now() -> datetime:
@@ -145,15 +154,16 @@ class HandspunService:
     ) -> HandspunProject:
         """Change only the given fields of one project of the user.
 
-        A change to its data also marks the project as not synchronized.
+        A change to its data, or a link to another project on Ravelry, also marks
+        the project as not synchronized.
         """
         values = _validate(changes)
         if not values:
             raise HandspunValidationError("Provide at least one field to change.")
-        if values.get("synchronized") and len(values) > 1:
+        if values.get("synchronized") and set(values) - _SYNC_FIELDS:
             raise HandspunValidationError(
-                "Set synchronized to true on its own, after checking that Ravelry "
-                "has the same data."
+                "Set synchronized to true without changing the project's data, after "
+                "checking that Ravelry has the same data."
             )
 
         def decide(existing: HandspunProject) -> dict[str, Any]:
@@ -168,11 +178,13 @@ class HandspunService:
                 decided.get("started", existing.started),
                 decided.get("completed", existing.completed),
             )
-            if any(
-                getattr(existing, field) != value
+            changed = {
+                field
                 for field, value in decided.items()
-                if field != "synchronized"
-            ):
+                if getattr(existing, field) != value
+            }
+            relinked = "ravelry_id" in changed and existing.ravelry_id is not None
+            if changed - _SYNC_FIELDS or (relinked and not values.get("synchronized")):
                 decided["synchronized"] = False
             return {**decided, "updated_at": self._clock()}
 

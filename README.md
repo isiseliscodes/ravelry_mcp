@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 12)
+## Current status (PR 13)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them. PR 10 adds their MCP tools: `list_handspun`, `get_handspun`, `create_handspun`, `update_handspun_progress` and `finish_handspun`. PR 11 adds the import of existing handspun projects from a CSV file. PR 12 adds a page that shows the handspun projects and a mark for the ones synchronized with Ravelry.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them. PR 10 adds their MCP tools: `list_handspun`, `get_handspun`, `create_handspun`, `update_handspun_progress` and `finish_handspun`. PR 11 adds the import of existing handspun projects from a CSV file. PR 12 adds a page that shows the handspun projects and a mark for the ones synchronized with Ravelry. PR 13 stores the ID of each handspun project on Ravelry.
 
 ## Requirements
 
@@ -219,7 +219,8 @@ A project belongs to a Ravelry username and has these fields:
 | `tools`, `skein_names` | Lists of text. |
 | `fiber_stash_id`, `stash_id` | IDs of the source fiber and the resulting yarn on Ravelry. |
 | `permalink` | Last part of the project's address on ravelry.com. Read-only, and only set for imported projects. |
-| `synchronized` | Whether ravelry.com has the same data. Starts as `false`. Set it to `true` on its own, after checking the project there. Any later change to the project's data sets it back to `false`. It cannot notice changes made on ravelry.com. |
+| `ravelry_id` | ID of the handspun project on Ravelry. Its page, `ravelry.com/people/{username}/handspun/{ravelry_id}`, keeps working when the project is renamed there, unlike the address with the name. Two projects cannot have the same one. |
+| `synchronized` | Whether ravelry.com has the same data. Starts as `false`. Set it to `true` without other changes, except `ravelry_id`, after checking the project there. Any later change to the project's data, or to a `ravelry_id` that was already set, sets it back to `false`. It cannot notice changes made on ravelry.com. |
 
 ### Handspun tools
 
@@ -236,6 +237,8 @@ The API must be running. If it is not, the tools answer `service_unavailable` wi
 `finish_handspun` takes `completed` and the details of the yarn: `yarn_name` (default: the project name), `colorway`, `location`, `notes`, `tags`, `skeins`, and the length and weight of one skein, as in `create_stash`. It stores the ID of the new entry in the project.
 
 It is safe to repeat. The entry gets a tag such as `handspun-3-20261215120000`, which identifies the project, so a retry after an error finds the entry instead of adding a second one. Keep that tag until the project shows a `stash_id`. An entry that already exists is not changed; use `update_stash` for that.
+
+Ravelry's API does not list handspun projects, but it does show their IDs: once a project on ravelry.com uses a fiber from the stash, `get_fiber` returns its ID as `spinning_project_id` in `fiber_packs`. Save it as `ravelry_id` and the page at `http://localhost:8000` links the project to Ravelry.
 
 ### Importing existing projects
 

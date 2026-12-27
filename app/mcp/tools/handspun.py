@@ -51,6 +51,7 @@ ClearableHandspunField = Literal[
     "skein_names",
     "fiber_stash_id",
     "stash_id",
+    "ravelry_id",
 ]
 DEFAULT_TOOL_PAGE_SIZE = 20
 
@@ -231,6 +232,7 @@ def create_update_handspun_handler(
         tools: list[str] | None = None,
         skein_names: list[str] | None = None,
         clear_fields: list[ClearableHandspunField] | None = None,
+        ravelry_id: PositiveInteger | None = None,
         synchronized: bool | None = None,
     ) -> ToolSuccess[HandspunDetailData]:
         """Update a handspun project; omitted fields stay as they are.
@@ -238,9 +240,18 @@ def create_update_handspun_handler(
         status is In progress (1), Hibernating (3) or Frogged (4). To finish a
         project use finish_handspun. tools and skein_names replace the whole
         list. stash_id links yarn that is already in the yarn stash. To empty a
-        field, list it in clear_fields. Set synchronized to true, on its own,
-        only after checking on ravelry.com that the project there has the same
-        data; any later change to the data sets it back to false.
+        field, list it in clear_fields.
+
+        ravelry_id is the ID of this handspun project on Ravelry. Its page,
+        ravelry.com/people/{username}/handspun/{ravelry_id}, keeps working after
+        a rename there. Once the project on Ravelry uses its source fiber,
+        get_fiber shows the ID as spinning_project_id in fiber_packs. Several
+        projects can use one fiber: open the page to check that it is the right
+        one, and ask the user if in doubt.
+
+        Set synchronized to true only after checking on ravelry.com that the
+        project there has the same data. It can be sent with ravelry_id but not
+        with other changes; any later change to the data sets it back to false.
         """
         with _tool_errors():
             fields = _given(
@@ -258,6 +269,7 @@ def create_update_handspun_handler(
                 plies=plies,
                 tools=tools,
                 skein_names=skein_names,
+                ravelry_id=ravelry_id,
                 synchronized=synchronized,
             )
             conflicts = sorted(set(clear_fields or ()) & set(fields))

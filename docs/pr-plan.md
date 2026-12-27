@@ -220,6 +220,18 @@ PRs 4, 6 and 7 are independent of each other. The add-on branch (8 and 9) can be
 
 **Done when:** the page shows every project with its mark, and existing projects survive the migration.
 
+## PR 13: Ravelry ID of handspun projects
+
+**Goal:** a local project stays linked to its page on Ravelry when it is renamed there.
+
+**Includes:**
+- A `ravelry_id` field, set with `update_handspun_progress`. The ID comes from `spinning_project_id` in the fiber stash entry.
+- A link to the project's page on Ravelry from the page of PR 12.
+
+**Excludes:** reading or writing handspun projects on ravelry.com.
+
+**Done when:** the link of a project opens its page on Ravelry, also after a rename there.
+
 ---
 
 ## Out of the MVP

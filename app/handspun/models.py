@@ -56,6 +56,12 @@ class HandspunProjectRow(Base):
             "permalink",
             unique=True,
         ),
+        Index(
+            "ix_handspun_projects_username_ravelry_id",
+            "username",
+            "ravelry_id",
+            unique=True,
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -75,6 +81,7 @@ class HandspunProjectRow(Base):
     fiber_stash_id: Mapped[int | None]
     stash_id: Mapped[int | None]
     permalink: Mapped[str | None] = mapped_column(String(255))
+    ravelry_id: Mapped[int | None]
     synchronized: Mapped[bool] = mapped_column(server_default=false())
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime)

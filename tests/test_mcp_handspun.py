@@ -403,6 +403,17 @@ def test_the_synchronized_mark(tools) -> None:
     assert is_synchronized("update_handspun_progress", wpi=14) is False
 
 
+def test_the_ravelry_id_can_be_saved_and_cleared(tools) -> None:
+    tools.run("create_handspun", name="Spin")
+
+    def update(**arguments) -> dict:
+        result = tools.run("update_handspun_progress", project_id=1, **arguments)
+        return result["handspun_project"]
+
+    assert update(ravelry_id=77, synchronized=True)["ravelry_id"] == 77
+    assert not update(clear_fields=["ravelry_id"])["ravelry_id"]
+
+
 def test_status_changes_and_clearing(tools) -> None:
     tools.run("create_handspun", name="Spin", notes="x", tools=["Wheel"])
 
