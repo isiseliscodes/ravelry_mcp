@@ -31,7 +31,7 @@ class FakeRavelryClient:
         self,
         *,
         owner: str = "sample-account",
-        status_reads: int = 1,
+        status_reads: int = 0,
         project_reads: int = 1,
         fail_at: str | None = None,
         saves_photo: bool = True,
@@ -57,8 +57,9 @@ class FakeRavelryClient:
             assert params == {"upload_token": "one-use"}
             self.status_reads -= 1
             if self.status_reads > 0:
-                return {"uploads": []}
-            return {"uploads": [{"file0": {"image_id": 16}}]}
+                return {"uploads": {}}
+            # Unlike the answer of the upload, this one counts from 1.
+            return {"uploads": {"file1": {"image_id": 16}}}
         if path != PROJECT_PATH:
             raise RavelryNotFound("missing", status_code=404)
         photos = [{"id": 1}]
@@ -81,7 +82,9 @@ class FakeRavelryClient:
     def upload(self, path, *, data, files):
         self.uploaded = {"data": data, "files": files}
         self._send(path)
-        return {}
+        if self.status_reads:
+            return {"uploads": {}}
+        return {"uploads": {"file0": {"image_id": 16}}}
 
 
 @pytest.fixture(autouse=True)
@@ -117,8 +120,9 @@ def run(client: FakeRavelryClient, photos_dir: Path, **arguments):
     return anyio.run(call)
 
 
-def test_photo_is_uploaded_and_added(photos_dir: Path) -> None:
-    client = FakeRavelryClient(status_reads=3, project_reads=2)
+@pytest.mark.parametrize("status_reads", [0, 1, 3])
+def test_photo_is_uploaded_and_added(photos_dir: Path, status_reads: int) -> None:
+    client = FakeRavelryClient(status_reads=status_reads, project_reads=2)
 
     result = run(client, photos_dir)
 

@@ -74,7 +74,7 @@ class RavelryPhotoService:
         """Send the file and return its image ID; no project changes yet."""
         try:
             token = self._request_token()
-            self._client.upload(
+            answer = self._client.upload(
                 "/upload/image.json",
                 data={"upload_token": token},
                 files={
@@ -84,14 +84,17 @@ class RavelryPhotoService:
         except RavelryUnconfirmedRequest as exc:
             # Nothing was added to the project, so trying again is safe.
             raise RavelryConnectionError(str(exc)) from exc
-        for delay in (0, *PHOTO_POLL_DELAYS_SECONDS):
-            self._sleep(delay)
-            status = self._client.get(
-                "/upload/image/status.json", params={"upload_token": token}
-            )
-            image_id = _find_image_id(status)
+        image_id = _find_image_id(answer)
+        for delay in PHOTO_POLL_DELAYS_SECONDS:
             if image_id is not None:
                 return image_id
+            self._sleep(delay)
+            answer = self._client.get(
+                "/upload/image/status.json", params={"upload_token": token}
+            )
+            image_id = _find_image_id(answer)
+        if image_id is not None:
+            return image_id
         raise RavelryResponseError("Ravelry did not report an ID for the image")
 
     def _request_token(self) -> str:
@@ -135,15 +138,19 @@ def _was_rejected(error: RavelryError) -> bool:
     return status_code is not None and 400 <= status_code < 500
 
 
-def _find_image_id(status: Any) -> int | None:
-    """Read {"uploads": [{"file0": {"image_id": 16}}]}; None until it is ready."""
-    uploads = status.get("uploads") if isinstance(status, Mapping) else None
+def _find_image_id(answer: Any) -> int | None:
+    """Read {"uploads": {"file0": {"image_id": 16}}}; None until it is ready.
+
+    Only one file is sent per token, so its name does not matter: the status
+    endpoint calls the first file "file1". The documentation shows a list.
+    """
+    uploads = answer.get("uploads") if isinstance(answer, Mapping) else None
     entries = [uploads] if isinstance(uploads, Mapping) else uploads
     if not isinstance(entries, list):
         return None
     for entry in entries:
-        result = entry.get(_FILE_FIELD) if isinstance(entry, Mapping) else None
-        image_id = result.get("image_id") if isinstance(result, Mapping) else None
-        if isinstance(image_id, int):
-            return image_id
+        for result in entry.values() if isinstance(entry, Mapping) else ():
+            image_id = result.get("image_id") if isinstance(result, Mapping) else None
+            if isinstance(image_id, int):
+                return image_id
     return None
