@@ -88,11 +88,14 @@ class HandspunProjectPost(BaseModel):
     stash_id: Annotated[
         Clearable[int], Field(description="Resulting yarn stash entry on Ravelry")
     ] = None
+    ravelry_id: Annotated[
+        Clearable[int], Field(description="ID of this handspun project on Ravelry")
+    ] = None
     synchronized: Annotated[
         bool | None,
         Field(
             description="Whether Ravelry has the same data. Only for updates; true "
-            "must be sent on its own, and any later change to the data resets it"
+            "cannot be sent with changes to the data, and any later one resets it"
         ),
     ] = None
 
@@ -127,6 +130,7 @@ class HandspunProjectOut(BaseModel):
     fiber_stash_id: int | None
     stash_id: int | None
     permalink: str | None
+    ravelry_id: int | None
     synchronized: bool
     created_at: RavelryTimestamp
     updated_at: RavelryTimestamp

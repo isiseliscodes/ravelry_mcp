@@ -25,6 +25,7 @@ class HandspunProject:
     fiber_stash_id: int | None  # source fiber, on Ravelry
     stash_id: int | None  # resulting yarn stash entry, on Ravelry
     permalink: str | None  # last part of its address on ravelry.com, if imported
+    ravelry_id: int | None  # its ID on ravelry.com, which survives a rename
     synchronized: bool  # Ravelry was checked and has the same data
     created_at: datetime
     updated_at: datetime

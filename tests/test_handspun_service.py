@@ -109,6 +109,7 @@ def test_none_clears_optional_fields(service) -> None:
         ({"stash_id": 2**63}, "stash_id"),
         ({"grist": 10**400}, "grist"),
         ({"grist": "1200"}, "grist"),
+        ({"ravelry_id": 0}, "ravelry_id"),
         ({"synchronized": None}, "synchronized"),
         ({"synchronized": 1}, "synchronized"),
         ({"id": 5}, "Unknown field"),
@@ -139,6 +140,21 @@ def test_any_change_to_the_data_removes_the_synchronized_mark(service) -> None:
     assert changed.synchronized is False
 
 
+def test_the_mark_survives_the_first_ravelry_id_but_not_another_one(service) -> None:
+    project = service.create_project(USER, {"name": "Spin"})
+
+    def update(**changes) -> tuple[int | None, bool]:
+        updated = service.update_project(USER, project.id, changes)
+        return updated.ravelry_id, updated.synchronized
+
+    update(synchronized=True)
+    assert update(ravelry_id=77) == (77, True)
+    assert update(ravelry_id=77) == (77, True)
+    assert update(ravelry_id=78) == (78, False)
+    assert update(ravelry_id=79, synchronized=True) == (79, True)
+    assert update(ravelry_id=None) == (None, False)
+
+
 def test_the_synchronized_mark_can_be_removed_by_hand(service) -> None:
     project = service.create_project(USER, {"name": "Spin"})
     service.update_project(USER, project.id, {"synchronized": True})
@@ -153,7 +169,7 @@ def test_a_project_cannot_be_synchronized_when_created_or_changed(service) -> No
 
     with pytest.raises(HandspunValidationError, match="new project"):
         service.create_project(USER, {"name": "Other", "synchronized": True})
-    with pytest.raises(HandspunValidationError, match="on its own"):
+    with pytest.raises(HandspunValidationError, match="without changing"):
         service.update_project(USER, project.id, {"progress": 5, "synchronized": True})
 
     assert service.list_projects(USER).projects == [project]

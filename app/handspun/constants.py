@@ -41,5 +41,7 @@ IMPORT_COLUMNS = (
 )
 IMPORT_LIST_SEPARATOR = "|"
 
+HANDSPUN_PAGE_URL = "https://www.ravelry.com/people/{username}/handspun/{ravelry_id}"
+
 # Names under which the API may be called: this computer and its compose service.
 API_HOSTS = ("localhost", "127.0.0.1", "handspun-api")

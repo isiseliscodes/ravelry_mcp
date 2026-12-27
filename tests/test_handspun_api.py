@@ -72,6 +72,7 @@ def test_create_returns_the_project_in_ravelry_style(api) -> None:
         "fiber_stash_id": 11,
         "stash_id": None,
         "permalink": None,
+        "ravelry_id": None,
         "synchronized": False,
         "created_at": "2026/12/15 23:30:00 +0000",
         "updated_at": "2026/12/15 23:30:00 +0000",
@@ -295,6 +296,32 @@ def test_the_page_shows_the_filled_fields_as_plain_text(api) -> None:
     assert "1200 yards per pound" in page
     assert "Wheel, Niddy noddy" in page
     assert "Completed" not in page
+
+
+def test_the_page_links_to_the_project_on_ravelry(api) -> None:
+    create(api, name="Local only")
+    create(api, name="Linked", ravelry_id=77)
+
+    page = api.get("/").text
+
+    url = "https://www.ravelry.com/people/Sample-Account/handspun/77"
+    assert f'<a href="{url}">Linked</a>' in page
+    assert page.count("<a ") == 1
+
+
+def test_two_projects_cannot_have_the_same_ravelry_id(api) -> None:
+    create(api, name="One", ravelry_id=77)
+    other = create(api, name="Two")
+
+    for path in ("create.json", f"{other['id']}.json"):
+        response = send(api, path, name="Three", ravelry_id=77)
+        assert response.status_code == 400
+        assert response.json()["errors"] == [
+            "Another project already has that ravelry_id."
+        ]
+
+    projects = api.get(f"{BASE}/list.json").json()["handspun_projects"]
+    assert [p["name"] for p in projects] == ["Two", "One"]
 
 
 def test_the_page_without_projects_says_so(api) -> None:

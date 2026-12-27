@@ -2,8 +2,9 @@
 
 from collections.abc import Iterable
 from html import escape
+from urllib.parse import quote
 
-from app.handspun.constants import PROJECT_STATUSES
+from app.handspun.constants import HANDSPUN_PAGE_URL, PROJECT_STATUSES
 from app.handspun.domain import HandspunProject
 
 _PAGE = """<!DOCTYPE html>
@@ -49,10 +50,21 @@ def _render_project(project: HandspunProject) -> str:
         for label, value in _filled_details(project)
     )
     return (
-        f"<article><h2>{escape(project.name)}</h2>"
+        f"<article><h2>{_render_name(project)}</h2>"
         f"<p>{status} · {project.progress}% · {mark}</p>"
         f"<dl>{details}</dl></article>"
     )
+
+
+def _render_name(project: HandspunProject) -> str:
+    """Return the name, linked to the project's page on Ravelry if it is known."""
+    name = escape(project.name)
+    if project.ravelry_id is None:
+        return name
+    url = HANDSPUN_PAGE_URL.format(
+        username=quote(project.username, safe=""), ravelry_id=project.ravelry_id
+    )
+    return f'<a href="{url}">{name}</a>'
 
 
 def _filled_details(project: HandspunProject) -> Iterable[tuple[str, str]]:
