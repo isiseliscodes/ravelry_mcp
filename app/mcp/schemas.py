@@ -34,6 +34,16 @@ class ProjectDetailData(BaseModel):
     project: dict[str, Any]
 
 
+class PatternsPageData(BaseModel):
+    """One page of patterns returned by the search_patterns tool."""
+
+    page: int
+    page_size: int
+    total: int | None = None
+    page_count: int | None = None
+    patterns: list[dict[str, Any]]
+
+
 class StashPageData(BaseModel):
     """One page of yarn stash entries returned by the list_stash tool."""
 

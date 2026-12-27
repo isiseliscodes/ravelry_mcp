@@ -21,6 +21,7 @@ from app.mcp.tools.handspun import (
     create_list_handspun_handler,
     create_update_handspun_handler,
 )
+from app.mcp.tools.patterns import create_search_patterns_handler
 from app.mcp.tools.project_writes import (
     create_create_project_handler,
     create_update_project_handler,
@@ -93,6 +94,10 @@ def create_mcp_server(
             read_only_hint=False, destructive_hint=False, idempotent_hint=True
         ),
     )(create_update_project_handler(settings, ravelry_factory, reference_cache, clock))
+    server.tool(
+        title="Search patterns",
+        annotations=ToolAnnotations(read_only_hint=True),
+    )(create_search_patterns_handler(settings, ravelry_factory))
     _register_stash_tools(server, settings, ravelry_factory)
     _register_fiber_tools(server, settings, ravelry_factory)
     _register_handspun_tools(server, settings, handspun_client_factory, ravelry_factory)

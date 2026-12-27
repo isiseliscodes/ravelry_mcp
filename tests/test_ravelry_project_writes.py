@@ -12,6 +12,7 @@ from app.ravelry.errors import (
     RavelrySavedDifferently,
     RavelryValidationError,
 )
+from app.ravelry.patterns import RavelryPatternsService
 from app.ravelry.project_writes import RavelryProjectWriteService
 from app.ravelry.projects import RavelryProjectsService
 
@@ -45,6 +46,10 @@ class FakeRavelryClient:
 
     def get(self, path, *, params=None):
         self.get_paths.append(path)
+        if path.startswith("/patterns/"):
+            if path != "/patterns/55.json":
+                raise RavelryNotFound("missing", status_code=404)
+            return {"pattern": {"id": 55, "name": "Sample cowl"}}
         project_id = int(path.rsplit("/", 1)[1].removesuffix(".json"))
         if project_id not in self.projects:
             raise RavelryNotFound("missing", status_code=404)
@@ -78,6 +83,7 @@ def make_service(
     return RavelryProjectWriteService(
         client,
         RavelryProjectsService(client, username),
+        RavelryPatternsService(client),
         username,
         ZoneInfo(timezone),
         lambda: now,
@@ -351,6 +357,45 @@ def test_update_to_another_status_does_not_add_a_completion_date() -> None:
     make_service(client).update_project(123, status="Hibernating")
 
     assert only_write(client)[1] == {"project_status_id": 3}
+
+
+# --- linked pattern -----------------------------------------------------------
+
+
+def test_create_links_a_pattern() -> None:
+    client = FakeRavelryClient()
+
+    make_service(client).create_project(name="Cowl", pattern_id=55)
+
+    assert only_write(client)[1] == {"name": "Cowl", "craft_id": 2, "pattern_id": 55}
+
+
+def test_update_can_change_only_the_pattern() -> None:
+    client = FakeRavelryClient()
+
+    make_service(client).update_project(123, pattern_id=55)
+
+    assert only_write(client)[1] == {"pattern_id": 55}
+
+
+@pytest.mark.parametrize("pattern_id", [99, 0, -1, True, "55"])
+def test_an_invalid_pattern_is_rejected_without_writing(pattern_id) -> None:
+    client = FakeRavelryClient()
+
+    with pytest.raises(RavelryValidationError, match="pattern"):
+        make_service(client).create_project(name="Cowl", pattern_id=pattern_id)
+    with pytest.raises(RavelryValidationError, match="pattern"):
+        make_service(client).update_project(123, pattern_id=pattern_id)
+
+    assert client.writes == []
+
+
+def test_a_pattern_ravelry_did_not_save_is_reported() -> None:
+    client = FakeRavelryClient()
+    client.override = {"pattern_id": ""}
+
+    with pytest.raises(RavelrySavedDifferently, match="pattern_id"):
+        make_service(client).update_project(123, pattern_id=55)
 
 
 # --- "today" in the configured timezone --------------------------------------

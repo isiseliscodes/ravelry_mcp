@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from app.ravelry.constants import DEFAULT_CRAFT_NAME, FINISHED_STATUS_NAME
 from app.ravelry.errors import RavelryValidationError
+from app.ravelry.patterns import RavelryPatternsService
 from app.ravelry.project_input import (
     find_reference_id,
     format_project_date,
@@ -30,6 +31,7 @@ _VERIFIED_FIELDS = (
     "progress",
     "started",
     "completed",
+    "pattern_id",
 )
 
 
@@ -44,12 +46,14 @@ class RavelryProjectWriteService:
         self,
         client: RavelryClient,
         projects: RavelryProjectsService,
+        patterns: RavelryPatternsService,
         username: str,
         timezone: ZoneInfo,
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
         self._client = client
         self._projects = projects
+        self._patterns = patterns
         self._username = quote(username, safe="")
         self._timezone = timezone
         self._clock = clock
@@ -64,6 +68,7 @@ class RavelryProjectWriteService:
         started: str | None = None,
         completed: str | None = None,
         notes: str | None = None,
+        pattern_id: int | None = None,
     ) -> dict[str, Any]:
         """Create a project; craft defaults to Knitting."""
         payload: dict[str, Any] = {"name": validate_name(name)}
@@ -85,6 +90,8 @@ class RavelryProjectWriteService:
         if completed_date is None and self._is_finished(status_id):
             completed_date = self._today()
         validate_date_order(started_date, completed_date)
+        if pattern_id is not None:
+            payload["pattern_id"] = self._patterns.require_pattern_id(pattern_id)
         self._add_dates(payload, started_date, completed_date)
         return self._submit(f"/projects/{self._username}/create.json", payload)
 
@@ -99,6 +106,7 @@ class RavelryProjectWriteService:
         started: str | None = None,
         completed: str | None = None,
         notes: str | None = None,
+        pattern_id: int | None = None,
         clear_fields: Iterable[str] = (),
     ) -> dict[str, Any]:
         """Change only the given fields of a project owned by the account."""
@@ -119,7 +127,11 @@ class RavelryProjectWriteService:
         started_date = self._parse_optional_date(started, "started")
         completed_date = self._parse_optional_date(completed, "completed")
         has_changes = (
-            craft is not None or status is not None or bool(cleared) or bool(payload)
+            craft is not None
+            or status is not None
+            or pattern_id is not None
+            or bool(cleared)
+            or bool(payload)
         )
         if not (has_changes or started_date or completed_date):
             raise RavelryValidationError("Provide at least one field to change.")
@@ -151,6 +163,8 @@ class RavelryProjectWriteService:
         # Dates already stored out of order must not block unrelated changes.
         if started_date is not None or completed_date is not None:
             validate_date_order(effective_started, effective_completed)
+        if pattern_id is not None:
+            payload["pattern_id"] = self._patterns.require_pattern_id(pattern_id)
         self._add_dates(payload, started_date, completed_date)
         for field in sorted(cleared):
             payload[field] = ""

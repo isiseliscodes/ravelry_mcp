@@ -54,6 +54,15 @@ Source: official documentation, https://www.ravelry.com/api (plain text version:
 | POST | `/projects/project_statuses.json` | Valid statuses |
 | GET | `/projects/search.json` | Search the project database |
 
+### Patterns
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/patterns/search.json` | Search the pattern database (`query`, `page`, `page_size`) |
+| GET | `/patterns/{id}.json` | Pattern detail |
+
+A project is linked to a pattern with the `pattern_id` field of its create and update requests.
+
 ### Yarn stash
 
 | Method | Route | Purpose |
