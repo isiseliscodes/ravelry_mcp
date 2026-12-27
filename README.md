@@ -6,9 +6,9 @@ Local MCP connector for the Ravelry account `[username]` (projects, yarn stash, 
 
 Context: [`docs/context.md`](docs/context.md). PR plan: [`docs/pr-plan.md`](docs/pr-plan.md).
 
-## Current status (PR 15)
+## Current status (PR 16)
 
-PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them. PR 10 adds their MCP tools: `list_handspun`, `get_handspun`, `create_handspun`, `update_handspun_progress` and `finish_handspun`. PR 11 adds the import of existing handspun projects from a CSV file. PR 12 adds a page that shows the handspun projects and a mark for the ones synchronized with Ravelry. PR 13 stores the ID of each handspun project on Ravelry. PR 14 adds `search_patterns` and links projects to patterns. PR 15 adds the pattern queue tools: `list_queue`, `add_to_queue`, `move_in_queue` and `update_queue_entry`.
+PR 2 adds the authenticated Ravelry base client. PR 3 adds the MCP server and `whoami`. PR 4 adds read-only project listing and detail tools. PR 5 adds `create_project` and `update_project`. PR 6 adds the yarn stash tools: `list_stash`, `get_stash`, `create_stash` and `update_stash`. PR 7 adds the fiber stash tools: `list_fiber`, `get_fiber`, `create_fiber` and `update_fiber`. PR 8 adds the local database and business rules for handspun projects, and PR 9 the local HTTP API for them. PR 10 adds their MCP tools: `list_handspun`, `get_handspun`, `create_handspun`, `update_handspun_progress` and `finish_handspun`. PR 11 adds the import of existing handspun projects from a CSV file. PR 12 adds a page that shows the handspun projects and a mark for the ones synchronized with Ravelry. PR 13 stores the ID of each handspun project on Ravelry. PR 14 adds `search_patterns` and links projects to patterns. PR 15 adds the pattern queue tools: `list_queue`, `add_to_queue`, `move_in_queue` and `update_queue_entry`. PR 16 adds `add_project_photo`.
 
 ## Requirements
 
@@ -156,6 +156,15 @@ Fields you leave out stay unchanged. Setting the status to Finished without a co
 Ravelry itself validates almost nothing. An unknown craft or status ID blanks the field, progress above 100 is stored as 127, and `2026-02-30` is stored as 28 February, all while reporting success. So every value is checked before it is sent, and the saved result is compared with what was requested. A mismatch is reported as `write_mismatch`. Bad input is reported as `validation_failed` with the valid options.
 
 `create_project` is not idempotent: calling it twice creates two projects. Errors are never retried automatically for writes.
+
+### Project photos
+
+`add_project_photo` uploads a photo from your computer and adds it to a knitting project. Put the photo in the folder `data/photos` (create it once with `mkdir -p data/photos`; Git ignores `data/`), then pass its name as `filename` and the project's `project_id`. The server can read photos only from that folder, not from the rest of your computer. Set `RAVELRY_PHOTOS_DIR` in `.env` to use another folder that the container can see.
+
+- **Formats:** JPG, PNG and HEIC, up to 49 MB, detected from the content. HEIC is converted to JPG.
+- **Privacy:** the GPS location and all other metadata are removed from the uploaded copy, which also gets a neutral file name. The photo is turned upright first. Your original file does not change.
+- **Result:** Ravelry processes photos for a few seconds, so the tool waits until the new one shows in the project. If `confirmed` is `false`, Ravelry accepted the photo but does not show it yet: check with `get_project` before trying again.
+- **Limits:** calling it twice adds the photo twice. Photos can only be deleted on ravelry.com.
 
 ### Patterns
 
@@ -329,7 +338,7 @@ docker compose run --rm app pytest
 ```
 app/               Application package and CLI
 app/config/        Settings (pydantic-settings)
-app/ravelry/       Ravelry client, account, project, yarn stash and fiber stash services, input validation, interfaces and errors
+app/ravelry/       Ravelry client, account, project, yarn stash, fiber stash and photo services, input validation, interfaces and errors
 app/handspun/      Handspun projects: HTTP API, rules, database models, repository and migrations
 app/mcp/           MCP server, tool schemas, error mapping and tool handlers
 tests/             Unit tests
@@ -344,6 +353,7 @@ docs/              Context, PR plan and manual test guides
 | Dependencies | plain pip (`requirements.txt`, `requirements-dev.txt`) |
 | Settings | pydantic-settings |
 | MCP | official Python SDK over stdio |
+| Photos | Pillow, pillow-heif for HEIC |
 | Local database | SQLite, SQLAlchemy 2.0, Alembic |
 | Local API | FastAPI, served by uvicorn |
 | Runtime | Docker |

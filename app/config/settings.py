@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import AfterValidator, Field, ValidationError
+from pydantic import AfterValidator, BeforeValidator, Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,6 +19,9 @@ def _validate_timezone(value: str) -> str:
     return value
 
 
+DEFAULT_PHOTOS_DIR = Path("data/photos")
+# An empty value would otherwise mean the whole project folder.
+PhotosDir = Annotated[Path, BeforeValidator(lambda value: value or DEFAULT_PHOTOS_DIR)]
 TimezoneName = Annotated[str, AfterValidator(_validate_timezone)]
 
 
@@ -32,6 +35,7 @@ class Settings(BaseSettings):
 
     Optional environment variables:
     - RAVELRY_TIMEZONE: IANA timezone name used for "today" (default UTC)
+    - RAVELRY_PHOTOS_DIR: folder with the photos to upload (default data/photos)
     - HANDSPUN_API_URL: base URL of the handspun API (default: compose service)
     - HANDSPUN_LOCK_FILE: lock shared by all MCP servers (default: Docker volume)
     """
@@ -46,6 +50,7 @@ class Settings(BaseSettings):
     ravelry_personal_key: str = Field(min_length=1)
     ravelry_username: str = Field(min_length=1)
     ravelry_timezone: TimezoneName = "UTC"
+    ravelry_photos_dir: PhotosDir = DEFAULT_PHOTOS_DIR
     handspun_api_url: str = "http://handspun-api:8000"
     handspun_lock_file: Path = Path("/data/finish.lock")
 

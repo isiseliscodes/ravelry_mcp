@@ -34,6 +34,14 @@ class ProjectDetailData(BaseModel):
     project: dict[str, Any]
 
 
+class ProjectPhotoData(BaseModel):
+    """Photo added to a project by the add_project_photo tool."""
+
+    project_id: int
+    confirmed: bool
+    photo: dict[str, Any] | None = None
+
+
 class PatternsPageData(BaseModel):
     """One page of patterns returned by the search_patterns tool."""
 

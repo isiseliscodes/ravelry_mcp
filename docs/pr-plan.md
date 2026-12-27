@@ -9,7 +9,7 @@ Context and API facts: `docs/context.md`. Rules: `.cursor/rules/engineering.mdc`
 - Each PR serves a single purpose and works on its own: it can be merged, run and tested without waiting for the next one.
 - No PR includes code from another stage. If a PR needs something from a future stage, solve it with a minimal interface or reorder the plan; never pull work forward.
 - No PR uses Ravelry `DELETE` endpoints.
-- The MVP is text only: no PR uploads or manages photos.
+- The MVP (PRs 1 to 11) is text only. Photos start in PR 16.
 - Every PR ends with a manual test guide in `docs/testing/pr-XX.md`. Isis runs it locally before committing; the agent never commits.
 - Every PR includes unit tests, passes `ruff check`, `ruff format` and `pytest` inside Docker, and updates the README with what it adds.
 - CI (Ruff + pytest in Docker) must pass on every PR before merge.
@@ -23,6 +23,7 @@ Context and API facts: `docs/context.md`. Rules: `.cursor/rules/engineering.mdc`
 | Settings | pydantic-settings | Validates env vars at startup |
 | HTTP client | httpx (tests with respx) | Sync and async, easy to mock |
 | MCP | official `mcp` Python SDK, stdio transport | Standard for local clients (Cursor, Claude Code, Claude desktop app) |
+| Photos | Pillow, pillow-heif | Removes the location and other metadata; pillow-heif reads HEIC |
 | Local DB | SQLite + SQLAlchemy 2.0 + Alembic | Single local user; reversible migrations |
 | Local API | FastAPI | Pydantic-based, auto-generated OpenAPI (the spec for Ravelry) |
 | Handspun MCP tools | call the local API over HTTP, not the service layer | MCP uses the API exactly as it would use Ravelry's, so the base-URL swap really works |
@@ -257,11 +258,23 @@ PRs 4, 6 and 7 are independent of each other. The add-on branch (8 and 9) can be
 
 **Done when:** a pattern is added, moved to the top and back to the end from MCP, and the others keep their order on ravelry.com.
 
+## PR 16: Project photos
+
+**Goal:** add a photo to a knitting project without opening a browser.
+
+**Includes:**
+- An `add_project_photo` tool that uploads a JPG, PNG or HEIC file from `data/photos`.
+- Removal of the GPS location and all other metadata before uploading.
+
+**Excludes:** stash, fiber and handspun photos, and deleting, reordering or captioning photos.
+
+**Done when:** a photo added from MCP shows in the project on ravelry.com.
+
 ---
 
 ## Out of the MVP
 
-- Photos: the MVP is text only. Image uploads for projects, stash, fiber and local handspun projects are excluded.
+- Photos of the yarn and fiber stash: planned as separate PRs after PR 16. Photos of handspun projects are excluded, because the API has no route for them.
 - Deleting projects, stash and fiber.
 - OAuth 2.0 for other users.
 - The email and proposal to Ravelry.

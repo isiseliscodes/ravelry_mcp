@@ -11,7 +11,7 @@ alwaysApply: true
 - **Language:** Python 3.13.
 - **Tooling:** Ruff (lint + format), pytest (+ respx for HTTP mocks).
 - **Dependencies:** plain pip with pinned `requirements.txt` and `requirements-dev.txt`. Do not introduce other dependency managers.
-- **Libraries:** pydantic-settings (config), httpx (HTTP client), official `mcp` Python SDK over stdio (MCP server), SQLite + SQLAlchemy 2.0 + Alembic (local DB), FastAPI (local handspun API).
+- **Libraries:** pydantic-settings (config), httpx (HTTP client), official `mcp` Python SDK over stdio (MCP server), Pillow + pillow-heif (photos), SQLite + SQLAlchemy 2.0 + Alembic (local DB), FastAPI (local handspun API).
 - **Runtime:** Docker (`Dockerfile` + `docker compose`). The app, tests and Ruff must run inside the container.
 - **External API:** Ravelry REST API (`https://api.ravelry.com`), Basic Auth with personal key.
 - **Architecture rule:** handspun MCP tools call the local handspun API over HTTP, never the service layer directly.
