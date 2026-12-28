@@ -54,6 +54,7 @@ def test_whoami_is_registered_and_returns_shared_success_envelope() -> None:
         "get_project",
         "create_project",
         "update_project",
+        "add_project_photo",
         "search_patterns",
         "list_stash",
         "get_stash",

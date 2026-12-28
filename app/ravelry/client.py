@@ -12,6 +12,7 @@ from app.ravelry.constants import (
     DEFAULT_PAGE_SIZE,
     INITIAL_RETRY_DELAY_SECONDS,
     MAX_READ_ATTEMPTS,
+    UPLOAD_TIMEOUT_SECONDS,
 )
 from app.ravelry.errors import (
     RavelryBadRequest,
@@ -27,6 +28,7 @@ from app.ravelry.errors import (
     RavelryUnconfirmedRequest,
     RavelryUnexpectedStatus,
 )
+from app.ravelry.protocols import UploadFile
 from app.ravelry.responses import paginator_count
 
 ERROR_TYPES: dict[int, type[RavelryRequestError]] = {
@@ -99,18 +101,22 @@ class HttpRavelryClient:
 
     def post(self, path: str, *, data: Mapping[str, Any] | None = None) -> Any:
         """Submit a request once; writes are never automatically retried."""
-        self._validate_path(path)
-        try:
-            response = self._http.post(path, data=data)
-        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
-            raise RavelryConnectionError(
-                f"Ravelry request failed ({type(exc).__name__})"
-            ) from exc
-        except httpx.RequestError as exc:
-            raise RavelryUnconfirmedRequest(
-                f"Ravelry request failed ({type(exc).__name__})"
-            ) from exc
-        return self._decode(response)
+        return self._send_post(path, data=data)
+
+    def upload(
+        self, path: str, *, data: Mapping[str, Any], files: Mapping[str, UploadFile]
+    ) -> Any:
+        """Submit files once, without credentials.
+
+        Ravelry's upload endpoint takes a one-use token instead of a login.
+        """
+        return self._send_post(
+            path,
+            data=data,
+            files=files,
+            auth=None,
+            timeout=httpx.Timeout(UPLOAD_TIMEOUT_SECONDS, connect=5.0),
+        )
 
     def get_current_user(self) -> dict[str, Any]:
         """Return the authenticated user's profile."""
@@ -171,6 +177,20 @@ class HttpRavelryClient:
             raise RavelryConnectionError(
                 f"Ravelry request failed ({type(exc).__name__})"
             ) from exc
+
+    def _send_post(self, path: str, **options: Any) -> Any:
+        self._validate_path(path)
+        try:
+            response = self._http.post(path, **options)
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            raise RavelryConnectionError(
+                f"Ravelry request failed ({type(exc).__name__})"
+            ) from exc
+        except httpx.RequestError as exc:
+            raise RavelryUnconfirmedRequest(
+                f"Ravelry request failed ({type(exc).__name__})"
+            ) from exc
+        return self._decode(response)
 
     @staticmethod
     def _validate_path(path: str) -> None:

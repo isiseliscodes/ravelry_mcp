@@ -150,3 +150,16 @@ def test_invalid_timezone_fails_at_startup(
 
     with pytest.raises(ValidationError, match="RAVELRY_TIMEZONE"):
         load_settings(env_file=None)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [("", "data/photos"), ("/pictures", "/pictures")]
+)
+def test_empty_photos_folder_means_the_default(
+    monkeypatch: pytest.MonkeyPatch, value: str, expected: str
+) -> None:
+    for name in ("ACCESS_KEY", "PERSONAL_KEY", "USERNAME"):
+        monkeypatch.setenv(f"RAVELRY_{name}", "sample")
+    monkeypatch.setenv("RAVELRY_PHOTOS_DIR", value)
+
+    assert load_settings(env_file=None).ravelry_photos_dir == Path(expected)

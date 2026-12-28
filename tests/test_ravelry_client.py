@@ -221,3 +221,29 @@ def test_post_tells_whether_the_write_may_have_been_processed(
 
     assert isinstance(excinfo.value, RavelryUnconfirmedRequest) is unconfirmed
     assert route.call_count == 1
+
+
+def test_upload_sends_the_file_without_credentials() -> None:
+    with respx.mock(base_url=BASE) as router:
+        route = router.post("/upload/image.json").mock(
+            return_value=httpx.Response(200, json={})
+        )
+        with make_client() as client:
+            client.upload(
+                "/upload/image.json",
+                data={"upload_token": "one-use"},
+                files={"file0": ("photo.jpg", b"image bytes", "image/jpeg")},
+            )
+    request = route.calls[0].request
+    assert "Authorization" not in request.headers
+    assert request.headers["Content-Type"].startswith("multipart/form-data")
+    assert b"one-use" in request.content
+    assert b"image bytes" in request.content
+
+
+def test_upload_is_sent_once_when_unanswered() -> None:
+    with respx.mock(base_url=BASE) as router:
+        route = router.post("/upload/image.json").mock(side_effect=httpx.ReadTimeout)
+        with make_client() as client, pytest.raises(RavelryUnconfirmedRequest):
+            client.upload("/upload/image.json", data={}, files={})
+    assert route.call_count == 1

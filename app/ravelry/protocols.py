@@ -5,6 +5,8 @@ from typing import Any, Protocol
 
 from app.ravelry.constants import DEFAULT_PAGE_SIZE
 
+UploadFile = tuple[str, bytes, str]  # name, content and content type
+
 
 class CurrentUserClient(Protocol):
     """Small interface for operations that need only the current user."""
@@ -18,6 +20,10 @@ class RavelryClient(CurrentUserClient, Protocol):
     def get(self, path: str, *, params: Mapping[str, Any] | None = None) -> Any: ...
 
     def post(self, path: str, *, data: Mapping[str, Any] | None = None) -> Any: ...
+
+    def upload(
+        self, path: str, *, data: Mapping[str, Any], files: Mapping[str, UploadFile]
+    ) -> Any: ...
 
     def iter_pages(
         self,

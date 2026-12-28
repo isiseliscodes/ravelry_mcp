@@ -22,6 +22,7 @@ from app.mcp.tools.handspun import (
     create_update_handspun_handler,
 )
 from app.mcp.tools.patterns import create_search_patterns_handler
+from app.mcp.tools.photos import create_add_project_photo_handler
 from app.mcp.tools.project_writes import (
     create_create_project_handler,
     create_update_project_handler,
@@ -100,6 +101,12 @@ def create_mcp_server(
             read_only_hint=False, destructive_hint=False, idempotent_hint=True
         ),
     )(create_update_project_handler(settings, ravelry_factory, reference_cache, clock))
+    server.tool(
+        title="Add photo to knitting project",
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=False
+        ),
+    )(create_add_project_photo_handler(settings, ravelry_factory))
     server.tool(
         title="Search patterns",
         annotations=ToolAnnotations(read_only_hint=True),

@@ -17,7 +17,7 @@ Summary of the initial research (chat of 2026-12-08). Starting point for the des
 - **Implementation model:** Sonnet.
 - **Tests:** unit tests are mandatory.
 - **Runtime:** Docker.
-- **MVP is text only:** no photo uploads.
+- **Photos:** the MVP was text only. Since PR 16, photos can be added to knitting projects; yarn and fiber stash are planned as separate PRs. Handspun photos are out: the API has no route for them.
 - **Language:** all code, docs and rules are written in English.
 - **Stack:** see the approved table in `docs/pr-plan.md` (Python 3.13, plain pip, pydantic-settings, httpx, official `mcp` SDK over stdio, SQLite + SQLAlchemy 2.0 + Alembic, FastAPI, CSV import).
 - **Programming language:** Python (author's preference). Ravelry runs on Rails, so the hand-off to Ravelry is the API spec (routes, JSON shapes, OpenAPI), data model and tests, not the Python code. If Ravelry wants to adopt it, offer to port the handspun API to Ruby.
@@ -53,6 +53,17 @@ Source: official documentation, https://www.ravelry.com/api (plain text version:
 | POST | `/projects/crafts.json` | Valid crafts |
 | POST | `/projects/project_statuses.json` | Valid statuses |
 | GET | `/projects/search.json` | Search the project database |
+
+### Photos
+
+From a copy of the official documentation. Steps 1 to 3 were checked against the real API on 2026-12-27:
+
+1. `POST /upload/request_token.json` returns a one-use `upload_token`.
+2. `POST /upload/image.json` takes `upload_token` and the files `file0` to `file9` as multipart, up to 50 MB in total. It is not authenticated. The answer already has the image ID: `{"uploads": {"file0": {"image_id": 16}}}`.
+3. `GET /upload/image/status.json` with `upload_token` returns the same, but calls the first file `file1`. The documentation shows a list in `uploads`; the API returns an object.
+4. `POST /projects/{username}/{id}/create_photo.json` takes `image_id` (or `source_url`) and returns a `status_token` for `GET /photos/status.json`. Processing takes a few seconds.
+
+`add_project_photo` does not use `/photos/status.json`: it reads the project until the new photo shows, which confirms the result itself.
 
 ### Patterns
 
